@@ -63,6 +63,8 @@ background: reviewer
 
 - role session은 내부에서 기존 agent를 sub-agent로 호출할 수 있다. 예: coder가 `tdd-red`·`tdd-green`을 순차 위임한다. sub-agent는 `TDD_SWARM_ROLE`을 상속하므로 §4 hook이 동일하게 적용된다.
 - **[Claude 결정] swarm 모드의 `@pending` 처리.** specifier가 coder에게 handoff하기 직전에 그 feature의 모든 시나리오에서 `@pending`을 제거하고 같은 commit에 담는다. coder는 활성화된 시나리오 전체가 통과할 때까지 구현한다. 근거: "test를 통과시키는 agent는 Gherkin을 수정하지 않는다"는 사용자 규칙을 지키려면 태그 해제도 specifier가 수행해야 한다. Swarm Forge six-pack도 specifier가 Gherkin을 완성해 넘기고 coder가 전체를 통과시킨다. 이 규칙은 `cucumber-acceptance`의 "태그 해제는 Green 단계가 같은 커밋에서 수행" 규약을 swarm 모드에서만 대체한다.
+  - coder의 구현 목록: `tdd-red`·`tdd-green`은 `@pending` 시나리오를 구현 목록으로 쓴다 (`agents/tdd-red.md` 입력 프로토콜). swarm 모드에서는 coder가 handoff commit에서 Cucumber를 1회 실행하고, 실패한 시나리오 목록을 구현 목록으로 위임 prompt에 전달한다.
+  - 위임한 R·G 실행은 unit test만 실행한다 (Cucumber Runner 제외). acceptance 전체 실행은 coder가 모든 시나리오 구현 후 hardener handoff 직전에 1회 수행한다. 이유: 시나리오가 모두 활성화된 상태라 구현 도중에는 acceptance suite가 red다.
 - **[Claude 결정] `tdd-acceptance-builder` 분할 사용.** specifier는 `.feature`만 작성한다. coder는 `tdd-acceptance-builder`에 Runner·Steps·Protocol Driver만 위임하고 `.feature` 작성 단계는 건너뛰도록 지시한다. agent 파일 수정 여부는 builder가 정한다.
 - hardener 내부 순서는 `hardening-gate.md`의 파이프라인 순서를 따른다: Blue(Local Tidying) → crap4java·dry4java → 지목된 지점 정리 → mutate4java. mutation은 구조 변경 이후에 실행한다.
 - swarm 모드에서 하드닝은 제안이 아니라 실행이다. `hardening-gate.md`의 "자동 실행 금지"는 `tdd-feature`·`tdd-rgb`에만 적용한다.
@@ -206,6 +208,7 @@ worktree가 없으므로 동시 수정을 프로토콜로 방지한다.
 - wake 신호 유실로 작업이 정지했는데 monitor에 대기 상태가 표시되지 않는다.
 - reviewer 반려가 상한(3회)을 넘어 반복된다.
 - `TDD_SWARM_ROLE`이 없는 일반 session에서 `.feature` 수정이 차단된다.
+- coder가 hardener에게 handoff할 때 `@pending` 태그가 남은 시나리오가 있다 (specifier가 태그 해제를 생략한 것).
 
 ## Claude 결정 사항 (리뷰 시 확인 요청)
 
