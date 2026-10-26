@@ -372,13 +372,14 @@ flowchart TD
         R --> S["① 정리할 곳 찾기<br>crap4java (복잡도×커버리지)<br>dry4java (구조적 중복)"]
         S --> T["② 구조 정리<br>/system-wide-refactoring"]
         T --> U["③ 테스트 강화<br>mutate4java (대표 파일 1개)"]
+        U --> V["④ 인수 테스트 연결 확인<br>gherkin-mutate (.feature가 있을 때)"]
     end
-    U --> L{"다음 feature?"}
+    V --> L{"다음 feature?"}
     L -->|있음| I
     L -->|없음| Z["완료"]
 ```
 
-- 하드닝 게이트의 순서는 비용순이 아니라 **파이프라인순**입니다 — ②의 구조 정리가 뮤테이션 지점을 바꾸므로 ③이 마지막입니다. 적용 조건·제안 블록 형식의 정본은 `skills/tdd-rgb/references/hardening-gate.md`입니다.
+- 하드닝 게이트의 순서는 비용순이 아니라 **파이프라인순**입니다 — ②의 구조 정리가 뮤테이션 지점을 바꾸므로 ③은 ② 다음에, ④는 마지막에 옵니다. 적용 조건·제안 블록 형식의 정본은 `skills/tdd-rgb/references/hardening-gate.md`입니다.
 - CRAP·mutation은 Maven 전용이므로 Gradle 프로젝트에서는 ①의 DRY 점검과 ②만 제안됩니다.
 - web-app-finish가 적대적 리뷰보다 앞서는 이유: 리뷰 diff가 JPA 완성·DSL 개선까지 포함한 전체 구현을 덮어야 하기 때문입니다 (`skills/tdd-rgb/references/web-app-finish.md`).
 

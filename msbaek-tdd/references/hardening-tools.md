@@ -1,7 +1,7 @@
-# 하드닝 도구 (crap4java · dry4java · mutate4java)
+# 하드닝 도구 (crap4java · dry4java · mutate4java · gherkin-mutate)
 
-> `tdd-rgb/references/hardening-gate.md`가 제안 블록에서 참조하는 도구 3종의 설치·실행 정본.
-> 세 도구 모두 **선택 사항**이다. 미설치 환경에서는 제안 블록에서 해당 줄을 생략한다.
+> `tdd-rgb/references/hardening-gate.md`가 제안 블록에서 참조하는 도구 4종(외부 3종 + 플러그인 동봉 1종)의 설치·실행 정본.
+> 네 도구 모두 **선택 사항**이다. 미설치 환경에서는 제안 블록에서 해당 줄을 생략한다.
 
 ## 1. 도구와 출처
 
