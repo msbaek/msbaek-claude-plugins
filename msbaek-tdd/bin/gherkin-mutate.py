@@ -9,9 +9,10 @@ import re
 # Numbers: optional sign, integer part (plain or thousands-grouped, no leading zero), optional fraction.
 NUMBER_RE = re.compile(r"^(-?)((?:0|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*))(?:\.(\d+))?$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-LIST_SPLIT_RE = re.compile(r"(\s*,\s*)")
+# List separator: a comma that is not a thousands separator. A comma between digits
+# is a thousands separator only when exactly three digits follow it ("1,000").
+LIST_SPLIT_RE = re.compile(r"(\s*(?:(?<!\d),|,(?!\d{3}(?!\d)))\s*)")
 NULL_WORDS = ("null", "nil", "none")
-NULL_REPLACEMENTS = ("0", "false", "unknown")
 DITHER_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
 
 
@@ -37,7 +38,8 @@ def _mutate(value: str, rng: random.Random, allow_list: bool) -> str:
     if value.lower() in ("true", "false"):
         return _flip_boolean(value)
     if value.lower() in NULL_WORDS:
-        return rng.choice(NULL_REPLACEMENTS)
+        # Dither the word itself; the result keeps most characters of the original.
+        return _dither(value, rng)
     if DATE_RE.match(value):
         shifted = _shift_date(value, rng)
         if shifted is not None:

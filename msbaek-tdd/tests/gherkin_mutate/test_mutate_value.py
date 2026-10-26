@@ -40,6 +40,25 @@ class MutateValueTest(unittest.TestCase):
         self.assertEqual(gm.mutate_value("1,000", "x:1:2:1,000", True),
                          gm.mutate_value("1,000", "x:1:2:1,000", True))
 
+    def test_null_variants_are_dithered_not_replaced(self):
+        for word in ("null", "nil", "none", "NULL"):
+            out = gm.mutate_value(word, f"k-{word}", False)
+            self.assertNotEqual(out, word)
+            self.assertNotIn(out, ("0", "false", "unknown", "true"))
+            # a dither keeps most of the original characters
+            self.assertLessEqual(abs(len(out) - len(word)), 1)
+
+    def test_list_with_thousands_separator_items_not_corrupted(self):
+        out = gm.mutate_value("1,000, 2,000", "k", allow_list=True)
+        # two items, each a plain integer or a thousands-grouped integer
+        self.assertRegex(out, r"^(\d{1,3}(,\d{3})*|\d+), (\d{1,3}(,\d{3})*|\d+)$")
+        # "1,00" (a thousands group cut by the list split) is forbidden
+        self.assertNotRegex(out, r"(?<!\d)\d,\d{2}(?!\d)")
+
+    def test_list_of_plain_words_still_three_items(self):
+        out = gm.mutate_value("a, b, c", "k", allow_list=True)
+        self.assertEqual(len(out.split(", ")), 3)
+
 
 if __name__ == "__main__":
     unittest.main()
