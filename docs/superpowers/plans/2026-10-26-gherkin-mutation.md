@@ -34,7 +34,7 @@
 2. **천 단위 구분자와 list 구분** — step의 `1,000`을 list로 처리하면 `1, 000`이 된다. 기대: 정수로 변형하고 형식을 유지한다(`1,037`). → Task 2 `test_thousands_separator_kept`.
 3. **Scenario Outline Examples 행의 실행 범위** — 셀 site는 그 행의 시나리오만 실행해야 한다. 기대: line filter가 Examples 행 번호를 가리킨다. → Task 3 `test_examples_cell_targets_row_line`.
 4. **`@pending` 시나리오** — 실행되지 않으므로 survived로 집계되면 거짓 결과다. 기대: site 없음. → Task 3 `test_pending_scenario_has_no_sites`.
-5. **이전 실행의 보고서 잔존** — mutant 실행 전 XML이 남아 있으면 이전 결과를 읽는다. 기대: 실행 전에 해당 XML을 삭제하고, 실행 후 없으면 error. → Task 5 `test_missing_report_is_error`.
+5. **이전 실행의 보고서 잔존** — mutant 실행 전 XML이 남아 있으면 이전 결과를 읽는다. 기대: 실행 전에 해당 XML을 삭제하고, 실행 후 없으면 error. → Task 5 `test_missing_report_is_error`(분류 로직), Task 6 Step 2·3(실행 전 삭제).
 
 ---
 
@@ -331,7 +331,10 @@ def check_target(xml_text: str, scenario: str) -> None
 ```
 
 - `build_command`: Maven은 `./mvnw`가 있으면 그것을, 없으면 `mvn`을 사용한다. `[mvn, "-q", "test", f"-Dtest={simple name}", "-Dsurefire.failIfNoSpecifiedTests=false", f"-Dcucumber.features={features_arg}"]`. Gradle은 `[./gradlew, "test", "--tests", runner, f"-Dcucumber.features={features_arg}"]`.
-- `report_path`: Maven `target/surefire-reports/TEST-{runner}.xml`, Gradle `build/test-results/test/TEST-{runner}.xml`.
+- `report_path` (Task 1 spike 결과로 확정, Maven): `-Dcucumber.features`로 override된 실행은 `TEST-{runner}.xml`이 아니라 `target/surefire-reports/TEST-io.cucumber.junit.platform.engine.CucumberTestEngine.xml`에 기록된다(`{runner}.xml`은 `tests="0"`인 빈 파일로 남는다). `report_path`는 `target/surefire-reports/TEST-io.cucumber.junit.platform.engine.CucumberTestEngine.xml`을 반환한다(`runner` 인자는 Gradle 분기에서만 쓴다). 그 파일이 없으면 fallback으로 `target/surefire-reports/TEST-{runner}.xml`을 본다(둘 다 없으면 `classify`가 "missing report" → error).
+- `report_path` (Gradle): `build/test-results/test/TEST-{runner}.xml`. Gradle에서 override 시 리포트 파일명이 Maven과 같은 패턴(TestEngine 이름)으로 바뀌는지는 미검증이다 — Task 6 구현 중 Gradle 경로를 실제로 쓰게 되면 그때 같은 방식으로 재확인한다(이 plan은 Maven fixture만 E2E로 검증한다).
+- **duplicate testcase (Task 1 spike 관찰)**: override 실행의 XML에는 같은 이름의 `<testcase>`가 2번 기록된다(원인 미확정, Cucumber-JVM 콘솔/XML 리포터 중복 추정). `check_target`과 `classify`는 이를 전제로 설계한다 — "정확히 1개"가 아니라 "이름이 일치하는 testcase가 1개 이상 존재"로 확인하고, 그 전부를 집계해 하나라도 `<failure>`나 `<error>`(단 `<error type="...UndefinedStepException">` 포함)가 있으면 killed, 전부 `<skipped>`면 "override 미적용 가능성"으로 `OverrideNotApplied`를 던진다(스캐너가 line filter를 못 찾아 아무것도 실행하지 않은 경우의 신호), 전부 통과면 survived.
+- **`@pending` 집계 제외 (Task 1 spike 관찰)**: 이 도구가 만드는 mutant는 `@pending` 시나리오에 site를 만들지 않으므로(Task 3) `classify`의 대상 시나리오가 `<skipped>`로 나타나는 경우는 override 실패 신호로만 쓰고, 정상 판정 경로에는 영향이 없다.
 
 - [ ] **Step 1: 실패하는 test 작성** (XML은 spike에서 기록한 실제 형식으로 상수 작성)
 
@@ -355,6 +358,12 @@ def test_guard_rejects_wrong_scenario(self):
     with self.assertRaises(gm.OverrideNotApplied):
         gm.check_target(XML_THREE_CASES, "가격 계산 - 01 합계")
 
+def test_guard_allows_duplicate_testcase_with_matching_name(self):
+    gm.check_target(XML_DUPLICATE_PASSED, "가격 계산 - 01 합계")   # does not raise
+
+def test_classify_killed_when_any_duplicate_fails(self):
+    self.assertEqual(gm.classify(XML_DUPLICATE_ONE_FAILED, "가격 계산 - 01 합계", False), "killed")
+
 def test_detect_runner_finds_include_engines(self):
     # temp dir with src/test/java/sample/RunCucumberTest.java containing @IncludeEngines("cucumber")
     self.assertEqual(gm.detect_runner(tmp), "sample.RunCucumberTest")
@@ -365,8 +374,8 @@ def test_maven_command_uses_line_filter(self):
 ```
 
 - [ ] **Step 2: 실행해 실패 확인**
-- [ ] **Step 3: 구현** — `classify`는 먼저 `check_target`을 호출한다. undefined·ambiguous·pending·skipped는 spike에서 기록한 exception class 이름과 `<skipped>` 요소로 판정한다.
-- [ ] **Step 4: test 통과 확인** — Expected: 8 tests OK
+- [ ] **Step 3: 구현** — `classify`는 먼저 `check_target`을 호출한다. undefined·ambiguous·pending·skipped는 spike에서 기록한 exception class 이름과 `<skipped>` 요소로 판정한다. duplicate testcase 처리는 위 "duplicate testcase" 설명을 따른다.
+- [ ] **Step 4: test 통과 확인** — Expected: 10 tests OK
 - [ ] **Step 5: Commit** — `feat(msbaek-tdd): gherkin-mutate 실행 명령과 결과 분류`
 
 ---
@@ -384,8 +393,8 @@ def test_maven_command_uses_line_filter(self):
 실행 순서는 spec §1과 같다:
 
 1. `.feature` 선택
-2. scenario별 baseline
-3. mutant 실행
+2. scenario별 baseline — baseline 실행 전에도 `report_path()` 위치의 기존 XML을 삭제한다(Review Focus 5: 이전 실행 잔존 보고서를 읽지 않도록)
+3. mutant 실행 — 매 mutant 실행 전에 같은 삭제를 반복한다
 4. `build/gherkin-mutation/report.json`·`report.md` 작성
 5. exit code 반환
 
