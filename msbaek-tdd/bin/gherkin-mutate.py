@@ -6,6 +6,7 @@ import hashlib
 import random
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 # Numbers: optional sign, integer part (plain or thousands-grouped, no leading zero), optional fraction.
 NUMBER_RE = re.compile(r"^(-?)((?:0|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*))(?:\.(\d+))?$")
@@ -312,3 +313,59 @@ def _step_literal_sites(raw_line: str, feature: str, line_no: int, run_line: int
 
     sites.sort(key=lambda s: s.col)
     return sites
+
+
+@dataclass(frozen=True)
+class Mutant:
+    id: str  # "m001", "m002", ... in site order
+    site: Site
+    mutated: str
+
+
+def make_mutants(sites: list) -> list:
+    """Create one deterministic mutant per site, numbered in the order the sites are given."""
+    mutants = []
+    for index, site in enumerate(sites, start=1):
+        seed_key = f"{site.feature}:{site.line}:{site.col}:{site.original}"
+        # Plain numbers never contain list separators; every other value may be a
+        # comma-separated list (table cells, examples, quoted strings).
+        allow_list = site.kind != "step" or NUMBER_RE.match(site.original.strip()) is None
+        mutated = mutate_value(site.original, seed_key, allow_list)
+        mutants.append(Mutant(id=f"m{index:03d}", site=site, mutated=mutated))
+    return mutants
+
+
+def apply_mutant(text: str, m: Mutant) -> str:
+    """Return text with the site's original span replaced by the mutated value.
+
+    Raises ValueError when the span at (line, col) does not equal site.original,
+    which means the site was extracted from different text.
+    """
+    lines = text.splitlines(keepends=True)
+    index = m.site.line - 1
+    if not 0 <= index < len(lines):
+        raise ValueError(f"line {m.site.line} is out of range for {m.site.feature}")
+
+    # Keep the original line terminator so the rest of the file is byte-identical.
+    line = lines[index]
+    content = line.splitlines()[0] if line.splitlines() else ""
+    ending = line[len(content):]
+
+    start, end = m.site.col, m.site.col + len(m.site.original)
+    if content[start:end] != m.site.original:
+        raise ValueError(
+            f"{m.site.feature}:{m.site.line}:{m.site.col} does not contain {m.site.original!r}"
+        )
+    lines[index] = content[:start] + m.mutated + content[end:] + ending
+    return "".join(lines)
+
+
+def write_copy(project: Path, m: Mutant, text: str) -> Path:
+    """Write the mutated feature text under build/gherkin-mutation/<id>/ and return that copy's path.
+
+    The original feature file under project is never written.
+    """
+    target = project / "build" / "gherkin-mutation" / m.id / m.site.feature
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    return target
