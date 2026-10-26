@@ -24,9 +24,9 @@ allowed-tools: Write, Edit, Read, Bash(git add:*), Bash(git commit:*), Bash(git 
 ## 기본 플로우 (경량)
 
 1. **`tdd-anchor-drafter` 에이전트 1회 호출** — plan-input 문서(있으면)·템플릿 문서
-   경로를 전달. 규칙·예제 검산표·미확정을 문서에 채우고 `.feature`용 Gherkin 초안을
-   반환받는다
-2. **사용자 리뷰 1회** — 앵커 내용 + Gherkin 초안 + 미확정 질문을 한 번에 제시.
+   경로를 전달. 규칙·예제 검산표·미확정을 문서에 채우고 Gherkin DRY 자가 점검을 거친
+   `.feature`용 Gherkin 초안을 반환받는다
+2. **사용자 리뷰 1회** — 앵커 내용 + Gherkin 초안 + DRY 점검 결과 + 미확정 질문을 한 번에 제시.
    수정 요청이면 에이전트 재호출 또는 메인이 직접 반영
 3. **커밋** — `git add [변경 파일]` (git add -A 금지) →
    `git commit -m "docs: 앵커 작성 - [기능명]"` → 체크박스 갱신
