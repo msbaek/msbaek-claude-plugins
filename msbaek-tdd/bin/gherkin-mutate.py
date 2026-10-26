@@ -5,9 +5,16 @@ import datetime
 import hashlib
 import random
 import re
+from dataclasses import dataclass
 
 # Numbers: optional sign, integer part (plain or thousands-grouped, no leading zero), optional fraction.
 NUMBER_RE = re.compile(r"^(-?)((?:0|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*))(?:\.(\d+))?$")
+
+# Scanning regexes for site extraction (unanchored; find all matches within a line).
+THOUSANDS_SCAN_RE = re.compile(r"-?\d{1,3}(?:,\d{3})+(?:\.\d+)?")
+NUMBER_SCAN_RE = re.compile(r"-?\d+(?:\.\d+)?")
+QUOTE_SCAN_RE = re.compile(r'"([^"]*)"')
+PLACEHOLDER_SCAN_RE = re.compile(r"<[A-Za-z0-9_]+>")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # List separator: a comma that is not a thousands separator. A comma between digits
 # is a thousands separator only when exactly three digits follow it ("1,000").
@@ -141,3 +148,148 @@ def _change_case(value: str, rng: random.Random):
         return None
     i = rng.choice(positions)
     return value[:i] + value[i].swapcase() + value[i + 1:]
+
+
+@dataclass(frozen=True)
+class Site:
+    feature: str
+    line: int
+    col: int
+    kind: str  # "step" | "table" | "examples"
+    original: str
+    scenario: str
+    run_line: int
+
+
+def extract_sites(rel_path: str, text: str) -> list:
+    """Extract mutation sites from Gherkin text using a line-based state machine.
+
+    States tracked while scanning: current scenario name/line, whether the
+    current scenario is skipped (tagged @pending), and a table mode that
+    tells the next "|" row apart as a step's DataTable header/data or an
+    Examples header/data row.
+    """
+    sites = []
+    scenario = ""
+    run_line = 0
+    skip_scenario = False
+    pending_tag_seen = False
+    table_mode = None  # None | "step_pending_header" | "step_data" | "examples_pending_header" | "examples_data"
+
+    for line_no, raw_line in enumerate(text.splitlines(), start=1):
+        stripped = raw_line.strip()
+
+        if stripped == "" or stripped.startswith("#"):
+            continue
+
+        if stripped.startswith("@"):
+            if "@pending" in stripped.split():
+                pending_tag_seen = True
+            continue
+
+        if stripped.startswith("Feature:"):
+            continue
+
+        if stripped.startswith("Background:"):
+            scenario = ""
+            run_line = line_no
+            skip_scenario = False
+            table_mode = None
+            continue
+
+        if stripped.startswith("Scenario Outline:"):
+            scenario = stripped[len("Scenario Outline:"):].strip()
+            run_line = line_no
+            skip_scenario = pending_tag_seen
+            pending_tag_seen = False
+            table_mode = None
+            continue
+
+        if stripped.startswith("Scenario:"):
+            scenario = stripped[len("Scenario:"):].strip()
+            run_line = line_no
+            skip_scenario = pending_tag_seen
+            pending_tag_seen = False
+            table_mode = None
+            continue
+
+        if stripped.startswith("Examples:"):
+            if skip_scenario:
+                continue
+            table_mode = "examples_pending_header"
+            continue
+
+        if skip_scenario:
+            continue
+
+        if stripped.startswith("|"):
+            if table_mode == "step_pending_header":
+                table_mode = "step_data"  # this row is the DataTable header; not a site
+                continue
+            if table_mode == "examples_pending_header":
+                table_mode = "examples_data"  # this row is the Examples header; not a site
+                continue
+            if table_mode == "step_data":
+                for col, value in _row_cells(raw_line):
+                    sites.append(Site(rel_path, line_no, col, "table", value, scenario, run_line))
+                continue
+            if table_mode == "examples_data":
+                for col, value in _row_cells(raw_line):
+                    sites.append(Site(rel_path, line_no, col, "examples", value, scenario, line_no))
+                continue
+            continue  # stray "|" row outside any known table context
+
+        # Any other non-blank line inside a scenario is a step.
+        sites.extend(_step_literal_sites(raw_line, rel_path, line_no, run_line, scenario))
+        table_mode = "step_pending_header"
+
+    return sites
+
+
+def _row_cells(raw_line: str):
+    """Split a '|'-delimited table row into (col, trimmed_cell) pairs."""
+    pipe_positions = [i for i, c in enumerate(raw_line) if c == "|"]
+    cells = []
+    for start, end in zip(pipe_positions, pipe_positions[1:]):
+        segment = raw_line[start + 1:end]
+        trimmed = segment.strip()
+        if trimmed == "":
+            continue
+        offset = segment.find(trimmed)
+        cells.append((start + 1 + offset, trimmed))
+    return cells
+
+
+def _step_literal_sites(raw_line: str, feature: str, line_no: int, run_line: int, scenario: str):
+    """Extract number and quoted-string sites from a step line.
+
+    Placeholders (`<name>`) and quoted-string contents are blanked out (same
+    length, so column offsets into the original line stay valid) before the
+    next kind of literal is scanned, so a placeholder's digits or a quoted
+    string's digits are never picked up twice or by the wrong rule.
+    """
+    work = list(raw_line)
+    sites = []
+
+    for match in PLACEHOLDER_SCAN_RE.finditer(raw_line):
+        for i in range(match.start(), match.end()):
+            work[i] = " "
+    after_placeholders = "".join(work)
+
+    for match in QUOTE_SCAN_RE.finditer(after_placeholders):
+        sites.append(Site(feature, line_no, match.start(1), "step", match.group(1), scenario, run_line))
+        for i in range(match.start(), match.end()):
+            work[i] = " "
+    after_quotes = "".join(work)
+
+    for match in THOUSANDS_SCAN_RE.finditer(after_quotes):
+        sites.append(Site(feature, line_no, match.start(), "step", match.group(0), scenario, run_line))
+        for i in range(match.start(), match.end()):
+            work[i] = " "
+    after_thousands = "".join(work)
+
+    for match in NUMBER_SCAN_RE.finditer(after_thousands):
+        sites.append(Site(feature, line_no, match.start(), "step", match.group(0), scenario, run_line))
+
+    sites.sort(key=lambda s: s.col)
+    return sites
