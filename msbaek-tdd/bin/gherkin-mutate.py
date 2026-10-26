@@ -5,8 +5,13 @@ import datetime
 import hashlib
 import random
 import re
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
+
+INCLUDE_ENGINES_RE = re.compile(r'@IncludeEngines\(\s*"cucumber"\s*\)')
+PACKAGE_RE = re.compile(r"^\s*package\s+([\w.]+)\s*;")
+CLASS_RE = re.compile(r"\b(?:public\s+)?class\s+(\w+)")
 
 # Numbers: optional sign, integer part (plain or thousands-grouped, no leading zero), optional fraction.
 NUMBER_RE = re.compile(r"^(-?)((?:0|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*))(?:\.(\d+))?$")
@@ -403,3 +408,130 @@ def write_copy(project: Path, m: Mutant, text: str) -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")
     return target
+
+
+class UsageError(Exception):
+    """Raised when the project's build or runner setup cannot be determined."""
+
+
+class OverrideNotApplied(Exception):
+    """Raised when the target scenario does not appear in the report at all,
+    meaning the cucumber.features line filter override was not applied."""
+
+
+def detect_build(project: Path) -> str:
+    """Return "maven" or "gradle" based on which build file exists under project.
+
+    Raises UsageError when neither is present. When both are present, "maven"
+    is preferred (simplification).
+    """
+    if (project / "pom.xml").exists():
+        return "maven"
+    if (project / "build.gradle").exists() or (project / "build.gradle.kts").exists():
+        return "gradle"
+    raise UsageError(f"no pom.xml or build.gradle found under {project}")
+
+
+def detect_runner(project: Path) -> str:
+    """Find the single Cucumber JUnit Platform runner class and return its FQCN.
+
+    Scans *.java files under project for @IncludeEngines("cucumber"). Raises
+    UsageError when none or more than one such file is found.
+    """
+    matches = []
+    for java_file in sorted(project.glob("src/test/java/**/*.java")):
+        text = java_file.read_text(encoding="utf-8")
+        if INCLUDE_ENGINES_RE.search(text) is None:
+            continue
+        package_match = PACKAGE_RE.search(text)
+        class_match = CLASS_RE.search(text)
+        if class_match is None:
+            continue
+        package = package_match.group(1) if package_match else ""
+        class_name = class_match.group(1)
+        fqcn = f"{package}.{class_name}" if package else class_name
+        matches.append(fqcn)
+
+    if len(matches) == 0:
+        raise UsageError(f"no @IncludeEngines(\"cucumber\") runner found under {project}")
+    if len(matches) >= 2:
+        raise UsageError(f"multiple @IncludeEngines(\"cucumber\") runners found under {project}: {matches}")
+    return matches[0]
+
+
+def build_command(build: str, project: Path, runner: str, features_arg: str) -> list:
+    """Return the build tool command that runs runner with cucumber.features overridden."""
+    simple_class_name = runner.rsplit(".", 1)[-1]
+
+    if build == "maven":
+        mvn = "./mvnw" if (project / "mvnw").exists() else "mvn"
+        return [
+            mvn,
+            "-q",
+            "test",
+            f"-Dtest={simple_class_name}",
+            "-Dsurefire.failIfNoSpecifiedTests=false",
+            f"-Dcucumber.features={features_arg}",
+        ]
+
+    gradlew = "./gradlew" if (project / "gradlew").exists() else "gradlew"
+    return [gradlew, "test", "--tests", runner, f"-Dcucumber.features={features_arg}"]
+
+
+def report_path(build: str, project: Path, runner: str) -> Path:
+    """Return the surefire/test-results XML report path for build and runner.
+
+    Maven: the cucumber.features override is recorded under the TestEngine
+    name, not the runner class name (Task 1 spike). Falls back to the
+    runner-named report when the TestEngine-named one is absent.
+    """
+    if build == "maven":
+        engine_report = (
+            project / "target" / "surefire-reports"
+            / "TEST-io.cucumber.junit.platform.engine.CucumberTestEngine.xml"
+        )
+        if engine_report.exists():
+            return engine_report
+        return project / "target" / "surefire-reports" / f"TEST-{runner}.xml"
+
+    return project / "build" / "test-results" / "test" / f"TEST-{runner}.xml"
+
+
+def check_target(xml_text: str, scenario: str) -> None:
+    """Raise OverrideNotApplied when no <testcase> with name == scenario exists.
+
+    Does not require exactly one match — the override run's report may record
+    the same testcase name twice (Task 1 spike observation).
+    """
+    root = ET.fromstring(xml_text)
+    matches = [tc for tc in root.iter("testcase") if tc.get("name") == scenario]
+    if len(matches) == 0:
+        raise OverrideNotApplied(f"scenario not found in report: {scenario!r}")
+
+
+def classify(xml_text, scenario: str, timed_out: bool) -> str:
+    """Classify a mutant run's outcome as "killed", "survived", or "error".
+
+    Raises OverrideNotApplied (via check_target) when the target scenario is
+    absent from the report, signaling the override did not take effect.
+    """
+    if timed_out:
+        return "error"
+    if xml_text is None:
+        return "error"
+
+    check_target(xml_text, scenario)
+
+    root = ET.fromstring(xml_text)
+    matches = [tc for tc in root.iter("testcase") if tc.get("name") == scenario]
+
+    # <failure> is an assertion mismatch: the mutant was caught, so it is killed
+    # regardless of any duplicate testcase also present. <error> (undefined
+    # step, ambiguous step, etc.) is NOT a kill signal on its own — it means the
+    # scenario itself could not run as expected, which is the anti-goal the
+    # design calls out (a broken step must not count as "killed").
+    if any(tc.find("failure") is not None for tc in matches):
+        return "killed"
+    if any(tc.find("error") is not None for tc in matches):
+        return "error"
+    return "survived"
