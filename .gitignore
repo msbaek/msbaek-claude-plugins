@@ -3,3 +3,6 @@
 .playwright-mcp
 cc-logs
 .claude/tdd-observability/
+.superpowers/
+msbaek-tdd/tests/fixtures/gherkin-mutation-sample/target/
+msbaek-tdd/tests/fixtures/gherkin-mutation-sample/build/
