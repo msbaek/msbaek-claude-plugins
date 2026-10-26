@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Mutate literal values in Gherkin acceptance scenarios to check that the tests detect changes."""
 
+import argparse
 import datetime
 import hashlib
+import json
 import random
 import re
+import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
@@ -535,3 +539,253 @@ def classify(xml_text, scenario: str, timed_out: bool) -> str:
     if any(tc.find("error") is not None for tc in matches):
         return "error"
     return "survived"
+
+
+# Build-output directories that must never be scanned as mutation sources:
+# "build/gherkin-mutation/**" holds mutant copies from earlier runs, and
+# "target/**" holds Maven's copied/compiled resources.
+_EXCLUDED_DIR_NAMES = {"build", "target"}
+
+
+def _select_feature_rels(project: Path, feature_args: list, since: str) -> list:
+    """Return project-relative, POSIX-style paths of the .feature files to mutate.
+
+    --feature (repeatable) takes precedence, then --since (git diff against a
+    commit), then every *.feature file under project excluding build output
+    directories. The result is sorted for deterministic ordering.
+    """
+    if feature_args:
+        rels = [Path(p) for p in feature_args]
+    elif since:
+        result = subprocess.run(
+            ["git", "diff", "--relative", "--name-only", since, "--", "*.feature"],
+            cwd=project, capture_output=True, text=True, check=True,
+        )
+        rels = [Path(line) for line in result.stdout.splitlines() if line.strip()]
+    else:
+        rels = [
+            p.relative_to(project) for p in project.rglob("*.feature")
+            if not _EXCLUDED_DIR_NAMES.intersection(p.relative_to(project).parts)
+        ]
+
+    normalized = []
+    for rel in rels:
+        if rel.is_absolute():
+            rel = rel.relative_to(project)
+        normalized.append(rel.as_posix())
+    return sorted(set(normalized))
+
+
+def _extract_all_sites(project: Path, feature_rels: list) -> list:
+    all_sites = []
+    for rel in feature_rels:
+        text = (project / rel).read_text(encoding="utf-8")
+        all_sites.extend(extract_sites(rel, text))
+    return all_sites
+
+
+def _unique_scenarios(sites: list) -> list:
+    """Return the first Site seen for each distinct (feature, run_line) scenario."""
+    seen = set()
+    scenarios = []
+    for site in sites:
+        key = (site.feature, site.run_line)
+        if key in seen:
+            continue
+        seen.add(key)
+        scenarios.append(site)
+    return scenarios
+
+
+def _run_scenario(build: str, project: Path, runner: str, features_arg: str, timeout: int):
+    """Run one scenario via build_command and return (xml_text_or_None, timed_out).
+
+    report_path() is resolved both before (to delete any stale report) and
+    after the run (to read the fresh one) — not cached across calls. Maven
+    records the override run under the TestEngine-named report, but that file
+    only exists once a run has produced it; resolving once up front would
+    read the runner-named placeholder (always tests="0") on a project whose
+    engine report does not exist yet (e.g. a fresh checkout or tmp copy).
+    """
+    report_path(build, project, runner).unlink(missing_ok=True)
+    cmd = build_command(build, project, runner, features_arg)
+    timed_out = False
+    try:
+        subprocess.run(cmd, cwd=project, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+    rpath = report_path(build, project, runner)
+    xml_text = rpath.read_text(encoding="utf-8") if rpath.exists() else None
+    return xml_text, timed_out
+
+
+def _run_baseline(build: str, project: Path, runner: str, timeout: int, scenarios: list):
+    """Confirm every distinct scenario passes on the unmodified sources.
+
+    Returns None on success, or an error message string naming the failing
+    scenario (the caller treats this as "exit 2, no mutants run").
+    """
+    for site in scenarios:
+        features_arg = f"{site.feature}:{site.run_line}"
+        xml_text, timed_out = _run_scenario(build, project, runner, features_arg, timeout)
+        try:
+            status = classify(xml_text, site.scenario, timed_out)
+        except OverrideNotApplied as exc:
+            return f"baseline override not applied for {site.scenario!r} ({site.feature}:{site.run_line}): {exc}"
+        if status != "survived":
+            return f"baseline failed for {site.scenario!r} ({site.feature}:{site.run_line}): {status}"
+    return None
+
+
+def _run_mutants(build: str, project: Path, runner: str, timeout: int, mutants: list) -> list:
+    results = []
+    total = len(mutants)
+    for m in mutants:
+        text = (project / m.site.feature).read_text(encoding="utf-8")
+        mutated_text = apply_mutant(text, m)
+        copy_path = write_copy(project, m, mutated_text)
+        rel_copy = copy_path.relative_to(project).as_posix()
+        features_arg = f"{rel_copy}:{m.site.run_line}"
+
+        xml_text, timed_out = _run_scenario(build, project, runner, features_arg, timeout)
+        try:
+            status = classify(xml_text, m.site.scenario, timed_out)
+        except OverrideNotApplied as exc:
+            status = "error"
+            print(
+                f"warning: override not applied for {m.id} ({m.site.scenario}): {exc}",
+                file=sys.stderr,
+            )
+
+        results.append({
+            "id": m.id,
+            "status": status,
+            "feature": m.site.feature,
+            "line": m.site.line,
+            "original": m.site.original,
+            "mutated": m.mutated,
+            "scenario": m.site.scenario,
+        })
+        print(f"{m.id}/{total} {status} {m.site.feature}:{m.site.line}", file=sys.stderr)
+    return results
+
+
+def _write_reports(project: Path, results: list) -> None:
+    out_dir = project / "build" / "gherkin-mutation"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    (out_dir / "report.json").write_text(
+        json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+    survived = [r for r in results if r["status"] == "survived"]
+    errors = [r for r in results if r["status"] == "error"]
+    killed = [r for r in results if r["status"] == "killed"]
+
+    lines = ["# Gherkin Mutation Report", ""]
+    lines.append(f"- 전체 mutant: {len(results)}개")
+    lines.append(f"- killed: {len(killed)}개")
+    lines.append(f"- survived: {len(survived)}개")
+    lines.append(f"- error: {len(errors)}개")
+    lines.append("")
+
+    lines.append("## Survived")
+    lines.append("")
+    if survived:
+        lines.append("| id | feature | line | original | mutated | scenario | 대응 후보 |")
+        lines.append("|---|---|---|---|---|---|---|")
+        for r in survived:
+            candidates = (
+                "(a) step definition이 값을 사용하도록 수정 "
+                "/ (b) 결과에 영향을 주지 않는 값이면 Gherkin에서 제거"
+            )
+            lines.append(
+                f"| {r['id']} | {r['feature']} | {r['line']} | {r['original']} | "
+                f"{r['mutated']} | {r['scenario']} | {candidates} |"
+            )
+    else:
+        lines.append("없음")
+    lines.append("")
+
+    lines.append("## Error")
+    lines.append("")
+    if errors:
+        lines.append("| id | feature | line | original | mutated | scenario |")
+        lines.append("|---|---|---|---|---|---|")
+        for r in errors:
+            lines.append(
+                f"| {r['id']} | {r['feature']} | {r['line']} | {r['original']} | "
+                f"{r['mutated']} | {r['scenario']} |"
+            )
+    else:
+        lines.append("없음")
+    lines.append("")
+
+    lines.append(f"## Killed: {len(killed)}개")
+    lines.append("")
+
+    (out_dir / "report.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def main(argv: list) -> int:
+    parser = argparse.ArgumentParser(prog="gherkin-mutate")
+    parser.add_argument("--project", default=".")
+    parser.add_argument("--feature", action="append", default=[])
+    parser.add_argument("--since")
+    parser.add_argument("--runner")
+    parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--list", action="store_true")
+
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit:
+        return 2
+
+    project = Path(args.project).resolve()
+
+    try:
+        feature_rels = _select_feature_rels(project, args.feature, args.since)
+        all_sites = _extract_all_sites(project, feature_rels)
+    except Exception as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    if args.list:
+        mutants = make_mutants(all_sites)
+        payload = [
+            {
+                "id": m.id,
+                "feature": m.site.feature,
+                "line": m.site.line,
+                "original": m.site.original,
+                "mutated": m.mutated,
+                "scenario": m.site.scenario,
+            }
+            for m in mutants
+        ]
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+
+    try:
+        build = detect_build(project)
+        runner = args.runner or detect_runner(project)
+    except UsageError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    scenarios = _unique_scenarios(all_sites)
+
+    baseline_error = _run_baseline(build, project, runner, args.timeout, scenarios)
+    if baseline_error is not None:
+        print(f"error: {baseline_error}", file=sys.stderr)
+        return 2
+
+    mutants = make_mutants(all_sites)
+    results = _run_mutants(build, project, runner, args.timeout, mutants)
+    _write_reports(project, results)
+
+    return 1 if any(r["status"] == "survived" for r in results) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
