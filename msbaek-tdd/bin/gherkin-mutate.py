@@ -322,14 +322,34 @@ class Mutant:
     mutated: str
 
 
+def _is_scalar_literal(value: str) -> bool:
+    """True when value is a plain number, boolean, or ISO date literal (never a list)."""
+    stripped = value.strip()
+    if NUMBER_RE.match(stripped) is not None:
+        return True
+    if stripped.lower() in ("true", "false"):
+        return True
+    if DATE_RE.match(stripped) is not None:
+        return True
+    return False
+
+
 def make_mutants(sites: list) -> list:
     """Create one deterministic mutant per site, numbered in the order the sites are given."""
     mutants = []
     for index, site in enumerate(sites, start=1):
         seed_key = f"{site.feature}:{site.line}:{site.col}:{site.original}"
-        # Plain numbers never contain list separators; every other value may be a
-        # comma-separated list (table cells, examples, quoted strings).
-        allow_list = site.kind != "step" or NUMBER_RE.match(site.original.strip()) is None
+        # Scalar literals (numbers, booleans, ISO dates) never contain list
+        # separators; every other value may be a comma-separated list (table
+        # cells, examples, quoted strings).
+        #
+        # Known limitation: a quoted string whose contents look like a number
+        # (e.g. "1,234") cannot be told apart from a bare numeric literal here,
+        # because Site carries no "was this quoted" flag (see task-4-report.md
+        # fix round 1). It is treated as a scalar literal (allow_list=False)
+        # and gets an integer mutation instead of a list split. This does not
+        # corrupt data, but diverges from the brief's "quoted -> allow_list=True".
+        allow_list = site.kind != "step" or not _is_scalar_literal(site.original)
         mutated = mutate_value(site.original, seed_key, allow_list)
         mutants.append(Mutant(id=f"m{index:03d}", site=site, mutated=mutated))
     return mutants
@@ -364,8 +384,22 @@ def write_copy(project: Path, m: Mutant, text: str) -> Path:
     """Write the mutated feature text under build/gherkin-mutation/<id>/ and return that copy's path.
 
     The original feature file under project is never written.
+
+    Raises ValueError when m.site.feature is an absolute path, or when the
+    resulting target would resolve outside build/gherkin-mutation/ (e.g. via
+    ".." path traversal). Path('/a') / '/etc/passwd' silently discards the
+    left operand when the right one is absolute, so an unchecked absolute or
+    traversal-laden site.feature could write outside the mutation build dir.
     """
+    if Path(m.site.feature).is_absolute():
+        raise ValueError(f"site.feature must be a relative path, got {m.site.feature!r}")
+
     target = project / "build" / "gherkin-mutation" / m.id / m.site.feature
+    mutation_root = (project / "build" / "gherkin-mutation").resolve()
+    resolved = target.resolve()
+    if mutation_root != resolved and mutation_root not in resolved.parents:
+        raise ValueError(f"site.feature escapes the mutation build directory: {m.site.feature!r}")
+
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")
     return target

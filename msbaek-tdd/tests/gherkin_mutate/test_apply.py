@@ -46,6 +46,16 @@ class TestApply(unittest.TestCase):
         ids = [m.id for m in gm.make_mutants(gm.extract_sites("f.feature", FEATURE))]
         self.assertEqual(ids[:3], ["m001", "m002", "m003"])
 
+    def test_write_copy_rejects_absolute_feature_path(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ValueError):
+                gm.write_copy(Path(d), m_for(feature="/etc/passwd"), "x")
+
+    def test_write_copy_rejects_path_traversal(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ValueError):
+                gm.write_copy(Path(d), m_for(feature="../../../etc/passwd"), "x")
+
 
 if __name__ == "__main__":
     unittest.main()
