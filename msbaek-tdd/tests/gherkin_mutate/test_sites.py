@@ -60,6 +60,29 @@ class ExtractSitesTest(unittest.TestCase):
         outline = "Feature: f\n  Scenario Outline: o\n    Given 값 <v1>\n    Examples:\n      | v1 |\n      | 7 |\n"
         self.assertEqual([x.kind for x in gm.extract_sites("f.feature", outline)], ["examples"])
 
+    def test_boolean_literal_is_a_site(self):
+        text = "Feature: f\n  Scenario: s\n    Given 값이 true이다\n"
+        sites = gm.extract_sites("f.feature", text)
+        self.assertEqual([(s.kind, s.original) for s in sites], [("step", "true")])
+
+    def test_date_literal_is_a_site(self):
+        text = "Feature: f\n  Scenario: s\n    Given 날짜는 2026-10-26이다\n"
+        sites = gm.extract_sites("f.feature", text)
+        self.assertEqual([(s.kind, s.original) for s in sites], [("step", "2026-10-26")])
+
+    def test_date_not_split_into_separate_numbers(self):
+        text = "Feature: f\n  Scenario: s\n    Given 날짜는 2026-10-26이다\n"
+        sites = gm.extract_sites("f.feature", text)
+        # exactly one site for the date — not three separate numeric sites
+        self.assertEqual(len(sites), 1)
+
+    def test_boolean_inside_quotes_is_quoted_string_site_not_duplicated(self):
+        text = 'Feature: f\n  Scenario: s\n    Given 상태가 "true"이다\n'
+        sites = gm.extract_sites("f.feature", text)
+        # exactly one site (the quoted string), not two (quoted + bare boolean)
+        self.assertEqual(len(sites), 1)
+        self.assertEqual(sites[0].original, "true")
+
 
 if __name__ == "__main__":
     unittest.main()

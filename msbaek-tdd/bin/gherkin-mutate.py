@@ -16,6 +16,11 @@ NUMBER_SCAN_RE = re.compile(r"-?\d+(?:\.\d+)?")
 QUOTE_SCAN_RE = re.compile(r'"([^"]*)"')
 PLACEHOLDER_SCAN_RE = re.compile(r"<[A-Za-z0-9_]+>")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# Plain \b treats Korean characters as word characters too, so a boundary
+# between a trailing ASCII token and an attached Korean particle (e.g.
+# "true이다") would never match. These use ASCII-only boundary checks instead.
+DATE_SCAN_RE = re.compile(r"(?<![0-9])\d{4}-\d{2}-\d{2}(?![0-9])")
+BOOLEAN_SCAN_RE = re.compile(r"(?<![A-Za-z0-9])(true|false)(?![A-Za-z0-9])", re.IGNORECASE)
 # List separator: a comma that is not a thousands separator. A comma between digits
 # is a thousands separator only when exactly three digits follow it ("1,000").
 LIST_SPLIT_RE = re.compile(r"(\s*(?:(?<!\d),|,(?!\d{3}(?!\d)))\s*)")
@@ -261,7 +266,7 @@ def _row_cells(raw_line: str):
 
 
 def _step_literal_sites(raw_line: str, feature: str, line_no: int, run_line: int, scenario: str):
-    """Extract number and quoted-string sites from a step line.
+    """Extract number, quoted-string, boolean, and ISO date sites from a step line.
 
     Placeholders (`<name>`) and quoted-string contents are blanked out (same
     length, so column offsets into the original line stay valid) before the
@@ -282,7 +287,21 @@ def _step_literal_sites(raw_line: str, feature: str, line_no: int, run_line: int
             work[i] = " "
     after_quotes = "".join(work)
 
-    for match in THOUSANDS_SCAN_RE.finditer(after_quotes):
+    # Dates are matched before plain numbers so "2026-10-26" is not split
+    # into three separate numeric sites ("2026", "10", "26").
+    for match in DATE_SCAN_RE.finditer(after_quotes):
+        sites.append(Site(feature, line_no, match.start(), "step", match.group(0), scenario, run_line))
+        for i in range(match.start(), match.end()):
+            work[i] = " "
+    after_dates = "".join(work)
+
+    for match in BOOLEAN_SCAN_RE.finditer(after_dates):
+        sites.append(Site(feature, line_no, match.start(), "step", match.group(0), scenario, run_line))
+        for i in range(match.start(), match.end()):
+            work[i] = " "
+    after_booleans = "".join(work)
+
+    for match in THOUSANDS_SCAN_RE.finditer(after_booleans):
         sites.append(Site(feature, line_no, match.start(), "step", match.group(0), scenario, run_line))
         for i in range(match.start(), match.end()):
             work[i] = " "
