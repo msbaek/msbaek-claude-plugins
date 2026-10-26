@@ -20,7 +20,7 @@ public class PriceSteps {
     private long unitPrice;
     private int quantity;
 
-    @Given("^단가 ([\\d,]+)엔인 상품 (\\d+)건이 담겨 있다$")
+    @Given("^단가 ([\\d,]+)엔인 상품 (-?\\d+)건이 담겨 있다$")
     public void 단가와_수량이_담겨있다(String unitPriceText, int quantity) {
         this.unitPrice = parseAmount(unitPriceText);
         this.quantity = quantity;
