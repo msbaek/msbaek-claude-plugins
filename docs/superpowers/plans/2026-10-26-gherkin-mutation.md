@@ -96,29 +96,29 @@ Feature: 가격 계산
 
 `PriceSteps`: `회원 등급이 "(.+)"이다`는 값을 capture하고 사용하지 않는다(의도된 survived). 나머지 step은 값을 `PriceCalculator`에 전달하고 `assertEquals`로 검증한다. 숫자 capture는 `([\d,]+)`, 변환은 `,` 제거 후 `Long.parseLong`. DataTable은 `List<Map<String,String>>`로 받는다.
 
-- [ ] **Step 1: fixture 작성 후 baseline 실행**
+- [x] **Step 1: fixture 작성 후 baseline 실행**
 
 Run: `cd msbaek-tdd/tests/fixtures/gherkin-mutation-sample && mvn -q test`
 Expected: BUILD SUCCESS, `target/surefire-reports/TEST-sample.RunCucumberTest.xml`에 testcase 3개(04는 제외)
 
-- [ ] **Step 2: spike — 사본 경로 + line filter override**
+- [x] **Step 2: spike — 사본 경로 + line filter override**
 
 `price.feature`를 `build/gherkin-mutation/spike/src/test/resources/sample/price.feature`로 복사하고 01의 `3,000`을 `3,001`로 바꾼다.
 Run: `mvn -q test -Dtest=RunCucumberTest -Dcucumber.features=build/gherkin-mutation/spike/src/test/resources/sample/price.feature:3`
 Expected: XML testcase 1개, 이름에 "가격 계산 - 01 합계" 포함, `<failure>` 존재. 원본 파일은 변경 없음.
 
-- [ ] **Step 3: spike — undefined step의 XML 표현 확인**
+- [x] **Step 3: spike — undefined step의 XML 표현 확인**
 
 사본의 02 step 문장을 `회원 등급은 "골드"이다`로 바꿔 행 7을 실행한다.
 Expected: 기록할 것 — testcase의 `<failure>`/`<error>`/`<skipped>` 중 어떤 요소인지, `type` 속성의 exception class 이름(예: `io.cucumber.junit.platform.engine.UndefinedStepException`).
 
-- [ ] **Step 4: spike — 실행 시간 측정, 결과 기록**
+- [x] **Step 4: spike — 실행 시간 측정, 결과 기록**
 
 Step 2를 3회 실행해 평균 시간을 잰다. spike 문서에 Step 2~4 결과와 XML 요소·exception class 이름을 기록한다.
 
 **실패 조건 (spike):** Step 2에서 testcase가 1개가 아니거나 원본 시나리오가 실행되면, 진행을 멈추고 사용자에게 보고한다. 대안(사본을 `target/test-classes` 경로에 쓰는 방식)은 사용자 결정 후 진행한다. 평균 시간이 20초를 넘으면 기록하고 계속 진행한다(spec: 30 site × 20초 = 10분 기준).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add msbaek-tdd/tests/fixtures/gherkin-mutation-sample docs/superpowers/plans/2026-10-26-gherkin-mutation-spike.md
@@ -139,7 +139,7 @@ git commit -F <msg-file>   # test(msbaek-tdd): Gherkin mutation fixture와 실�
 **Interfaces:**
 - Produces: `mutate_value(value: str, seed_key: str, allow_list: bool) -> str`, `rng_for(seed_key: str) -> random.Random`
 
-- [ ] **Step 1: 실패하는 test 작성**
+- [x] **Step 1: 실패하는 test 작성**
 
 ```python
 def test_integer_changes_by_nonzero_delta(self):
@@ -176,20 +176,20 @@ def test_deterministic(self):
                      gm.mutate_value("1,000", "x:1:2:1,000", True))
 ```
 
-- [ ] **Step 2: 실행해 실패 확인**
+- [x] **Step 2: 실행해 실패 확인**
 
 Run: `python3 -m unittest discover -s msbaek-tdd/tests/gherkin_mutate -v`
 Expected: FAIL (`gherkin-mutate.py` 없음 또는 `mutate_value` 없음)
 
-- [ ] **Step 3: `mutate_value` 구현**
+- [x] **Step 3: `mutate_value` 구현**
 
 판정 순서는 spec §3을 따른다: 천 단위 숫자 → (allow_list면) 쉼표 list → boolean → null/nil/none → 정수 → 소수 → ISO date/date-time → 문자열 dither. 정수 delta는 `rng.randint(1, max(9, abs(n)//10))`에 무작위 부호. 날짜는 ±1~30일. 숫자 결과가 원래 값과 같으면 delta를 다시 뽑는다.
 
-- [ ] **Step 4: test 통과 확인**
+- [x] **Step 4: test 통과 확인**
 
 Run: 위와 같음. Expected: 9 tests OK
 
-- [ ] **Step 5: Commit** — `feat(msbaek-tdd): gherkin-mutate 값 변형 규칙`
+- [x] **Step 5: Commit** — `feat(msbaek-tdd): gherkin-mutate 값 변형 규칙`
 
 ---
 
@@ -217,7 +217,7 @@ class Site:
 def extract_sites(rel_path: str, text: str) -> list[Site]
 ```
 
-- [ ] **Step 1: 실패하는 test 작성** (Task 1의 `price.feature` 본문을 문자열 상수로 사용)
+- [x] **Step 1: 실패하는 test 작성** (Task 1의 `price.feature` 본문을 문자열 상수로 사용)
 
 ```python
 def test_step_numbers_extracted_with_thousands(self):
@@ -250,10 +250,10 @@ def test_placeholder_not_a_site(self):
     self.assertEqual([x.kind for x in gm.extract_sites("f.feature", outline)], ["examples"])
 ```
 
-- [ ] **Step 2: 실행해 실패 확인** — Expected: FAIL (`extract_sites` 없음)
-- [ ] **Step 3: `extract_sites` 구현** — 줄 단위 상태 기계. 상태: feature / scenario(tags 포함) / step / table / examples. `@pending` tag가 붙은 scenario는 건너뛴다. step 텍스트에서 `<...>` placeholder 안의 숫자는 site가 아니다. 숫자 regex는 spec §2 표를 사용한다. 따옴표 문자열 site의 `col`은 따옴표 다음 위치다.
-- [ ] **Step 4: test 통과 확인** — Expected: 8 tests OK
-- [ ] **Step 5: Commit** — `feat(msbaek-tdd): gherkin-mutate site 추출`
+- [x] **Step 2: 실행해 실패 확인** — Expected: FAIL (`extract_sites` 없음)
+- [x] **Step 3: `extract_sites` 구현** — 줄 단위 상태 기계. 상태: feature / scenario(tags 포함) / step / table / examples. `@pending` tag가 붙은 scenario는 건너뛴다. step 텍스트에서 `<...>` placeholder 안의 숫자는 site가 아니다. 숫자 regex는 spec §2 표를 사용한다. 따옴표 문자열 site의 `col`은 따옴표 다음 위치다.
+- [x] **Step 4: test 통과 확인** — Expected: 8 tests OK
+- [x] **Step 5: Commit** — `feat(msbaek-tdd): gherkin-mutate site 추출`
 
 ---
 
@@ -279,7 +279,7 @@ def apply_mutant(text: str, m: Mutant) -> str             # replace exactly site
 def write_copy(project: Path, m: Mutant, text: str) -> Path  # returns build/gherkin-mutation/<id>/<rel path>
 ```
 
-- [ ] **Step 1: 실패하는 test 작성**
+- [x] **Step 1: 실패하는 test 작성**
 
 ```python
 def test_apply_changes_only_target_span(self):
@@ -303,10 +303,10 @@ def test_mutant_ids_follow_site_order(self):
 
 `m_for(...)`는 test 파일 안의 helper로, 기본값을 가진 `Mutant`를 만든다.
 
-- [ ] **Step 2: 실행해 실패 확인**
-- [ ] **Step 3: 구현** — `apply_mutant`는 `(line, col)` 위치의 문자열이 `site.original`과 다르면 `ValueError`를 발생시킨다.
-- [ ] **Step 4: test 통과 확인** — Expected: 3 tests OK
-- [ ] **Step 5: Commit** — `feat(msbaek-tdd): gherkin-mutate mutant 사본 작성`
+- [x] **Step 2: 실행해 실패 확인**
+- [x] **Step 3: 구현** — `apply_mutant`는 `(line, col)` 위치의 문자열이 `site.original`과 다르면 `ValueError`를 발생시킨다.
+- [x] **Step 4: test 통과 확인** — Expected: 3 tests OK
+- [x] **Step 5: Commit** — `feat(msbaek-tdd): gherkin-mutate mutant 사본 작성`
 
 ---
 
@@ -336,7 +336,7 @@ def check_target(xml_text: str, scenario: str) -> None
 - **duplicate testcase (Task 1 spike 관찰)**: override 실행의 XML에는 같은 이름의 `<testcase>`가 2번 기록된다(원인 미확정, Cucumber-JVM 콘솔/XML 리포터 중복 추정). `check_target`과 `classify`는 이를 전제로 설계한다 — "정확히 1개"가 아니라 "이름이 일치하는 testcase가 1개 이상 존재"로 확인하고, 그 전부를 집계해 하나라도 `<failure>`나 `<error>`(단 `<error type="...UndefinedStepException">` 포함)가 있으면 killed, 전부 `<skipped>`면 "override 미적용 가능성"으로 `OverrideNotApplied`를 던진다(스캐너가 line filter를 못 찾아 아무것도 실행하지 않은 경우의 신호), 전부 통과면 survived.
 - **`@pending` 집계 제외 (Task 1 spike 관찰)**: 이 도구가 만드는 mutant는 `@pending` 시나리오에 site를 만들지 않으므로(Task 3) `classify`의 대상 시나리오가 `<skipped>`로 나타나는 경우는 override 실패 신호로만 쓰고, 정상 판정 경로에는 영향이 없다.
 
-- [ ] **Step 1: 실패하는 test 작성** (XML은 spike에서 기록한 실제 형식으로 상수 작성)
+- [x] **Step 1: 실패하는 test 작성** (XML은 spike에서 기록한 실제 형식으로 상수 작성)
 
 ```python
 def test_assertion_failure_is_killed(self):
@@ -373,10 +373,10 @@ def test_maven_command_uses_line_filter(self):
     self.assertIn("-Dcucumber.features=build/x.feature:3", cmd); self.assertIn("-Dtest=RunCucumberTest", cmd)
 ```
 
-- [ ] **Step 2: 실행해 실패 확인**
-- [ ] **Step 3: 구현** — `classify`는 먼저 `check_target`을 호출한다. undefined·ambiguous·pending·skipped는 spike에서 기록한 exception class 이름과 `<skipped>` 요소로 판정한다. duplicate testcase 처리는 위 "duplicate testcase" 설명을 따른다.
-- [ ] **Step 4: test 통과 확인** — Expected: 10 tests OK
-- [ ] **Step 5: Commit** — `feat(msbaek-tdd): gherkin-mutate 실행 명령과 결과 분류`
+- [x] **Step 2: 실행해 실패 확인**
+- [x] **Step 3: 구현** — `classify`는 먼저 `check_target`을 호출한다. undefined·ambiguous·pending·skipped는 spike에서 기록한 exception class 이름과 `<skipped>` 요소로 판정한다. duplicate testcase 처리는 위 "duplicate testcase" 설명을 따른다.
+- [x] **Step 4: test 통과 확인** — Expected: 10 tests OK
+- [x] **Step 5: Commit** — `feat(msbaek-tdd): gherkin-mutate 실행 명령과 결과 분류`
 
 ---
 
@@ -403,7 +403,7 @@ def test_maven_command_uses_line_filter(self):
 - `report.md`: 표 형식은 spec §5의 표를 따른다. survived와 error 행을 표시하고, killed는 개수만 표시한다.
 - 진행 상태: 각 mutant마다 `m003/12 killed price.feature:5` 한 줄을 stderr에 출력한다.
 
-- [ ] **Step 1: 실패하는 E2E test 작성** (`GM_E2E=1`이 아니면 `skipTest`)
+- [x] **Step 1: 실패하는 E2E test 작성** (`GM_E2E=1`이 아니면 `skipTest`)
 
 ```python
 def test_fixture_result_matches_design(self):          # acceptance 1, 2
@@ -425,18 +425,18 @@ def test_baseline_failure_exits_2_without_mutants(self): # acceptance 4
     self.assertFalse((proj / "build/gherkin-mutation/report.json").exists())
 ```
 
-- [ ] **Step 2: 실행해 실패 확인**
+- [x] **Step 2: 실행해 실패 확인**
 
 Run: `GM_E2E=1 python3 -m unittest msbaek-tdd/tests/gherkin_mutate/test_e2e.py -v`
 Expected: FAIL (`main` 없음)
 
-- [ ] **Step 3: `main` 구현**
-- [ ] **Step 4: 단위 test와 E2E 통과 확인**
+- [x] **Step 3: `main` 구현**
+- [x] **Step 4: 단위 test와 E2E 통과 확인**
 
 Run: `python3 -m unittest discover -s msbaek-tdd/tests/gherkin_mutate -v && GM_E2E=1 python3 -m unittest msbaek-tdd/tests/gherkin_mutate/test_e2e.py -v`
 Expected: 전부 OK. `report.md`에 survived 1행(`골드`).
 
-- [ ] **Step 5: Commit** — `feat(msbaek-tdd): gherkin-mutate CLI와 fixture E2E`
+- [x] **Step 5: Commit** — `feat(msbaek-tdd): gherkin-mutate CLI와 fixture E2E`
 
 ---
 
@@ -464,18 +464,18 @@ test { systemProperties System.getProperties().findAll { it.key.toString().start
   survived = 그 값이 결과에 영향을 주지 않음 → step definition 수정 또는 Gherkin에서 값 제거
 ```
 
-- [ ] **Step 1: 완료 경로 연결 확인 (적용 전 실패 확인)**
+- [x] **Step 1: 완료 경로 연결 확인 (적용 전 실패 확인)**
 
 Run: `grep -rn "gherkin-mutate" msbaek-tdd/skills msbaek-tdd/references README.md`
 Expected: 0건
 
-- [ ] **Step 2: 위 문서 수정**
-- [ ] **Step 3: 연결 확인**
+- [x] **Step 2: 위 문서 수정**
+- [x] **Step 3: 연결 확인**
 
 Run: 같은 grep. Expected: `hardening-gate.md`, `hardening-tools.md`, `README.md` 각각 1건 이상.
 Run: `grep -rln "hardening-gate.md" msbaek-tdd/skills` — `tdd-feature`·`tdd-rgb` 완료 경로가 모두 이 정본을 참조하는지 확인한다(memory: gate-wiring-check-all-completion-paths).
 
-- [ ] **Step 4: Commit** — `feat(msbaek-tdd): 하드닝 제안에 Gherkin mutation 연결 (1.52.0)`
+- [x] **Step 4: Commit** — `feat(msbaek-tdd): 하드닝 제안에 Gherkin mutation 연결 (1.52.0)`
 
 ---
 

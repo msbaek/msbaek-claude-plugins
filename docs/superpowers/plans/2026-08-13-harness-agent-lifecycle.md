@@ -190,8 +190,7 @@ sub-agent + 내장 프롬프트"를 명시하고 있었다. 전역 `adversarial-
 - [x] Task 6 — tdd-plan/SKILL.md 단계 1·2·3에 위임 구조 반영. tdd-rgb·tdd-feature는
   Task 4 정정에 따라 변경 불필요
 - [x] Task 7 — plugin.json·marketplace.json 1.33.0→1.34.0(양쪽), README.md 에이전트 섹션 갱신
-- [ ] **커밋** — 아직 수행 안 됨. reviewable-commits 표준으로 Task 단위 분리 또는 통합 커밋
-  여부는 다음 세션에서 사용자와 확인
+- [x] **커밋** — 논리적 묶음으로 커밋 완료 (`fc082ef` Plan Phase 4개 신설 … `e6790dc` 1.34.0 릴리스, 2026-08-13)
 
 **Resume Point**: 파일 작업은 모두 완료. 다음은 커밋 — `git status`로 변경 파일 확인 후
 reviewable-commits.md 표준(Why + 버린 대안 + 결정 순서)으로 작성. 커밋 단위는 Task별 분리
