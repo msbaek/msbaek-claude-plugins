@@ -6,3 +6,4 @@ cc-logs
 .superpowers/
 msbaek-tdd/tests/fixtures/gherkin-mutation-sample/target/
 msbaek-tdd/tests/fixtures/gherkin-mutation-sample/build/
+__pycache__/
