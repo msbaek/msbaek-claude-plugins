@@ -15,14 +15,17 @@
 ## 2. 설치
 
 ```bash
-mkdir -p ~/git/unclebob && cd ~/git/unclebob
+UNCLEBOB_HOME=${UNCLEBOB_HOME:-$HOME/git/unclebob}
+mkdir -p "$UNCLEBOB_HOME" && cd "$UNCLEBOB_HOME"
 for r in crap4java dry4java mutate4java; do
   git clone https://github.com/msbaek/$r.git
   (cd $r && mvn -q -DskipTests package)
 done
 ```
 
-산출물: `~/git/unclebob/<tool>/target/<tool>-0.1.0-SNAPSHOT.jar`
+산출물: `${UNCLEBOB_HOME:-$HOME/git/unclebob}/<tool>/target/<tool>-0.1.0-SNAPSHOT.jar`
+
+저장소 위치의 기본값은 `~/git/unclebob`이다. 다른 위치에 설치했으면 환경 변수 `UNCLEBOB_HOME`에 그 경로를 지정한다(shell profile 또는 `~/.claude/settings.json`의 `env`). 이 문서의 명령은 `${UNCLEBOB_HOME:-$HOME/git/unclebob}`로 경로를 해석한다.
 
 gherkin-mutate: 설치 없음 (플러그인 동봉).
 
@@ -31,7 +34,7 @@ gherkin-mutate: 설치 없음 (플러그인 동봉).
 제안 블록을 만들기 전에 도구별로 확인한다. 둘 중 하나라도 있으면 "설치됨"으로 본다.
 
 1. 전용 에이전트가 있는가 — `~/.claude/agents/{crap4java-analyzer,dry4java-analyzer,mutate4java-runner}.md`
-2. jar가 있는가 — `~/git/unclebob/<tool>/target/<tool>-*.jar`
+2. jar가 있는가 — `${UNCLEBOB_HOME:-$HOME/git/unclebob}/<tool>/target/<tool>-*.jar`
 
 gherkin-mutate는 설치 대상이 아니다. 판정은 프로젝트에 `.feature` 파일이 있는가로 한다 (있으면 ④ 제안).
 
@@ -42,9 +45,9 @@ gherkin-mutate는 설치 대상이 아니다. 판정은 프로젝트에 `.featur
 
 | 도구 | 에이전트 있음 | jar만 있음 (직접 실행 명령) |
 |---|---|---|
-| crap4java | "crap4java-analyzer 에이전트로 {files} CRAP 점검해줘" | `java -jar ~/git/unclebob/crap4java/target/crap4java-0.1.0-SNAPSHOT.jar {files}` |
-| dry4java | "dry4java-analyzer 에이전트로 {files} 중복 스캔해줘" | `java -jar ~/git/unclebob/dry4java/target/dry4java-0.1.0-SNAPSHOT.jar {files}` |
-| mutate4java | "mutate4java-runner 에이전트로 {file} 뮤테이션 테스트 돌려줘" | `java -jar ~/git/unclebob/mutate4java/target/mutate4java-0.1.0-SNAPSHOT.jar {file}` |
+| crap4java | "crap4java-analyzer 에이전트로 {files} CRAP 점검해줘" | `java -jar ${UNCLEBOB_HOME:-$HOME/git/unclebob}/crap4java/target/crap4java-0.1.0-SNAPSHOT.jar {files}` |
+| dry4java | "dry4java-analyzer 에이전트로 {files} 중복 스캔해줘" | `java -jar ${UNCLEBOB_HOME:-$HOME/git/unclebob}/dry4java/target/dry4java-0.1.0-SNAPSHOT.jar {files}` |
+| mutate4java | "mutate4java-runner 에이전트로 {file} 뮤테이션 테스트 돌려줘" | `java -jar ${UNCLEBOB_HOME:-$HOME/git/unclebob}/mutate4java/target/mutate4java-0.1.0-SNAPSHOT.jar {file}` |
 | gherkin-mutate | (에이전트 없음) | `python3 ${CLAUDE_PLUGIN_ROOT}/bin/gherkin-mutate.py --since {start-commit}` |
 
 - crap4java는 `--changed`(git 변경 파일만) 옵션을 지원한다.
