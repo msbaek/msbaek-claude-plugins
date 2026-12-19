@@ -1,6 +1,6 @@
 # 경계 식별 절차 추가와 tmpl 실측 반영 — 설계
 
-상태: 사용자 승인 대기(2026-12-19). `[제안]` 표시는 사용자가 정하지 않은 항목에 대한 작성자의 판단이다. 사용자 결정은 §4에 모았다.
+상태: 승인(2026-12-19). `[제안]` 항목은 사용자가 "제안한 대로 진행"으로 확정했다. 사용자 결정은 §4에 모았다. reviewer 검토 후 변경된 내용은 §4.1에 있다.
 
 요청 원문: `/Users/mikael.1/git/tmpl/.superpowers/handoff/phase0-plugin-request.md` (tmpl 설계의 Phase 0)
 
@@ -15,7 +15,7 @@
 
 - G1. BC·aggregate·repository 식별 기준이 플러그인 reference 1개에 존재한다. 각 기준에 출처(공개 원전 또는 "저자 기준")가 표기된다.
 - G2. 식별 결과, 버린 대안, 기준과의 차이를 기록 문서로 생성하는 skill이 존재한다.
-- G3. `tdd-plan`이 web-app 흐름의 E-2 이전에 이 skill의 실행을 제안한다.
+- G3. `tdd-plan`이 시작 시(앵커 초안 작성 전)에 이 skill의 실행을 제안한다(결정 10).
 - G4. 장바구니의 완성된 경계 기록 예가 존재하고, `example-cart.md`가 그 결정과 일치한다.
 - G5. 요청 B 8건이 문서에 반영된다.
 
@@ -53,6 +53,29 @@
 | 8 | 경계 | ordering BC에 `Cart`·`Order`(각각 aggregate root, 서로 ID 참조, 한 트랜잭션에서 함께 변경). stock BC에 `Product`(재고 확인·차감). ordering에서 상품은 상품 ID와 라인에 복사된 단가로만 존재한다. repository는 aggregate root마다 하나(`CartRepository`, `OrderRepository`, `ProductRepository`) |
 | 9 | 요청 B | 8건 모두 반영한다 |
 
+### 4.1 reviewer 검토 후 추가 결정 (2026-12-19)
+
+| # | 결정 | 내용 |
+|---|---|---|
+| 10 | 제안 위치 | tdd-plan 시작 시(앵커 초안 작성 전, `--full`은 단계 1 전)에 제안한다. 결정 1의 "E-2 이전"을 대체한다. 경계 결정은 plan-input에 먼저 반영되고 앵커·`.feature`는 그 결과로 작성된다 |
+| 11 | 일부 상품 재고 부족 | stock은 한 주문의 모든 상품을 한 트랜잭션에서 차감한다. 하나라도 부족하면 아무것도 차감하지 않는다. `Product` 여럿을 한 트랜잭션에서 변경하므로 기준(AG-4)과의 차이로 기록한다 |
+| 12 | 단일 BC를 버린 이유 | "주문과 재고는 서로 다른 BC에 있어야 한다"(저자 판단, 입력 원문) |
+| 13 | `Order`를 `Cart`에 포함하는 안을 버린 이유 | 생명주기가 다르다. 장바구니는 전환으로 종료되고 주문은 전환 이후에 변경된다 |
+| 14 | 트랜잭션 둘로 분리하는 안을 버린 이유 | 같은 BC 안의 변경이고, "한 장바구니는 한 번만 전환" 불변식을 상태 전이와 주문 생성이 함께 보호한다 |
+| 15 | `Product` 클래스 공유를 버린 이유 | 각 BC는 필요한 표현과 행위만 갖는다(ordering은 재고 행위가 필요 없다). 클래스를 공유하면 한 BC의 변경이 다른 BC에 영향을 준다 |
+| 16 | 주문 유지를 버린 이유 | 재고가 확보되지 않은 주문이 남지 않게 한다 |
+| 17 | `example-cart.md` §3 가치 문장 | "담은 상품의 주문을 확정하고, 재고가 확보되지 않으면 주문이 취소된다는 것을 안다"로 변경한다 |
+
+작성자 판단(reviewer 지적 반영):
+
+- `tdd-skeleton-builder`는 이번 슬라이스가 관통하는 aggregate에 한해 패키지와 repository의 이름·위치를 기록에 맞춘다. 기록의 repository 전부를 생성하지 않는다.
+- 기록 문서 결과 표에 `패키지` 열을 추가한다. 패키지 이름은 skill이 사용자에게 확인한다.
+- tdd-plan은 코드를 검색하지 않는다. 제안 조건은 "plan-input 또는 사용자 설명에 새 상태·불변식을 가진 개념이 있고 경계 기록 문서가 없다"이다. `allowed-tools`는 변경하지 않는다.
+- 체크아웃 시 stock에 대한 재고 조회(BC를 넘는 동기 읽기)를 경계 기록 예의 결정으로 추가한다. 버린 대안은 "검토한 대안 없음"이다.
+- 산출물에 `docs/architecture-map.html`, README의 개수 표기와 디렉토리 트리를 추가한다.
+- `example-cart.md` 변경 위치에 §5 표(상태 전이, 예외 흐름), 특별 규칙 제목 "실패 시 아무것도 변하지 않는다", §6-1을 추가한다.
+- 커밋된 B5의 누락(실제 DB 테스트 예제의 `@ActiveProfiles("local")`)은 `084f72b`에서 정정했다.
+
 tmpl 설계 §7.1의 기존 결정(같은 BC 안은 단일 트랜잭션, 공통 model은 표현 차이)은 그대로 적용한다.
 
 결정 3과 vault 교훈의 차이: vault `bounded-context-separation-principles.md` 원칙 11 사례는 "경계 밖은 소비 방향만 동기로 둔다"고 적는다. 재고 차감은 소비 방향이다. 사용자는 이 차이를 확인한 뒤 결정 3을 유지했다. 경계 기록 예의 "버린 대안"에 동기 차감을 기록한다.
@@ -67,8 +90,8 @@ tmpl 설계 §7.1의 기존 결정(같은 BC 안은 단일 트랜잭션, 공통 
 | `msbaek-tdd/skills/tdd-boundaries/SKILL.md` | 신규 | 식별 절차(§5.3) |
 | `msbaek-tdd/skills/tdd-boundaries/references/template.md` | 신규 | 기록 문서 형식(§5.4) |
 | `msbaek-tdd/skills/tdd-boundaries/references/example-cart-boundaries.md` | 신규 | 장바구니의 완성된 경계 기록(§5.5) |
-| `msbaek-tdd/skills/tdd-plan/SKILL.md` | 수정 | 기본 플로우 E-1과 E-2 사이에 제안 단계 추가 |
-| `msbaek-tdd/skills/tdd-plan/references/full-plan.md` | 수정 | `--full` web-app 흐름의 같은 위치에 제안 단계 추가 |
+| `msbaek-tdd/skills/tdd-plan/SKILL.md` | 수정 | 기본 플로우 시작(앵커 초안 작성 전)에 제안 단계 추가(결정 10) |
+| `msbaek-tdd/skills/tdd-plan/references/full-plan.md` | 수정 | 단계 1 전에 제안 단계 추가(결정 10) |
 | `msbaek-tdd/agents/tdd-skeleton-builder.md` | 수정 | 입력에 "경계 기록 문서(있으면)" 추가. 패키지·repository 구성은 기록을 따른다 |
 | `msbaek-tdd/skills/tdd-plan-input/references/example-cart.md` | 수정 | §2b·예제 6·§4·§6 변경(§5.6) |
 | `README.md`, `msbaek-tdd/skills/tdd/SKILL.md` | 수정 | skill 목록과 워크플로우 안내에 추가 |
@@ -188,7 +211,7 @@ skill 이름 `tdd-boundaries`와 기록 문서 기본 경로 `docs/<topic>-bound
 | B3 | `skills/tdd-plan/references/web-app-skeleton.md` "Repository와 Profile 규칙" | `application-inMemory.yaml`의 auto-configuration 제외 설정 추가(DataSource, Hibernate JPA, Spring Data JPA repository; Boot 3.x 클래스명). 제외하지 않았을 때의 실패 증상 한 줄. `inMemory`에는 TransactionManager가 없어 트랜잭션 경계를 검증하지 않는다는 사실 한 줄 |
 | B4 | `web-app-finish.md:30`, `web-app-persistence.md:177`, `agents/tdd-skeleton-builder.md:81` | `replace = NONE` 권고 유지. 근거를 "Boot 3.5의 기본값은 `NON_TEST`이고 Docker Compose 연결은 대체하지 않는다. `NONE`은 DataSource 생성 방식과 무관하게 선택을 고정한다"로 정정 |
 | B5 | `web-app-skeleton.md` "테스트 클래스 설정", `agents/tdd-skeleton-builder.md` | compose·`ddl-auto`·SQL 로깅을 `application-local.yaml`에 둔다. `application.yaml`은 compose를 끈다. p6spy starter의 `enable-logging` 기본값(true) 주의 한 줄 |
-| B6 | '지어내' 포함 12개 파일(`docs/superpowers/` 제외) | '지어내다(invent)' → '억지로 만들어내다(invent)'. `tdd-plan-input/SKILL.md`의 용어 규칙과 체크리스트, 용어집 제목, 규칙명 "인수 조건에 없는 API를 억지로 만들어내지(invent) 않는다"(`web-app-skeleton.md` 절 제목과 이를 인용하는 모든 위치) 포함 |
+| B6 | '지어내' 포함 14개 파일(`docs/superpowers/` 제외) | '지어내다(invent)' → '억지로 만들어내다(invent)'. `tdd-plan-input/SKILL.md`의 용어 규칙과 체크리스트, 용어집 제목, 규칙명 "인수 조건에 없는 API를 억지로 만들어내지(invent) 않는다"(`web-app-skeleton.md` 절 제목과 이를 인용하는 모든 위치) 포함 |
 | B7 | `agents/tdd-red.md` 승인 파일 절 | diff 도구 reporter가 첫 실패에서 빈 `.approved.txt`를 생성한다. 재실행 전에 그 파일을 확인하거나 삭제한다 |
 | B8 | `references/hardening-tools.md` §4 | mutate4java는 대상 소스 끝에 `mutate4java-manifest` 주석을 추가한다(커밋 여부는 사용자 결정). worker는 compose를 별도 project로 기동한다. 실행 전후 `docker ps`를 비교해 이번 실행이 만든 container만 삭제한다 |
 
@@ -203,7 +226,7 @@ skill 이름 `tdd-boundaries`와 기록 문서 기본 경로 `docs/<topic>-bound
 | plugin 구조 검증 통과 | `plugin-dev:plugin-validator` agent 실행 |
 | 새 skill이 검토를 통과 | `plugin-dev:skill-reviewer` agent 실행 |
 | reference의 각 기준에 출처 표기 | 표의 출처 열에 빈칸이 없는지 확인. 사용자가 출처 목록을 확인 |
-| 요청 B 반영 | `grep -rn "uncle-bob\|Maven 전용\|지어내" msbaek-tdd README.md` 결과 0건 |
+| 요청 B 반영 | `git grep -n "uncle-bob\|Maven 전용\|지어내" -- msbaek-tdd README.md` 결과가 의도된 3행뿐이다: `hardening-tools.md` §5 "원본은 Maven 전용이다", `tdd-plan-input/SKILL.md`의 금지어 명시 2행 |
 | `example-cart.md`와 경계 기록 예가 결정 5~8과 일치 | 사용자 리뷰 |
 | 버전 일치 | `plugin.json`과 `marketplace.json`의 버전이 1.53.0. 릴리스 후 로컬 설치본 버전 확인(사용자 확인 후 수행) |
 
