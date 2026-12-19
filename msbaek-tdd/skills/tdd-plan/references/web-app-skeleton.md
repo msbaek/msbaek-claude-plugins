@@ -101,7 +101,9 @@ Spring Data JPA는 리포지토리 인터페이스 `X`가 있으면 같은 패�
 어댑터 이름은 **Spring Data 인터페이스가 아니라 포트 인터페이스 이름**에서 파생시킨다.
 
 `@Profile("!inMemory")`는 활성 profile이 없는 기본 상태에도 매칭된다 — 의도된 동작이다.
-"진짜 DB가 기본, in-memory는 명시적으로 요청할 때만"이 real 원칙의 기본값이다.
+"JPA 구현이 기본, in-memory는 명시적으로 요청할 때만"이 real 원칙의 기본값이다.
+단, 기본 상태에서는 JPA 구현이 선택될 뿐 DB는 기동되지 않는다. docker MySQL은 `local`
+profile에서만 기동된다(아래 "테스트 클래스 설정"). 실제 DB 테스트는 `@ActiveProfiles("local")`을 명시한다.
 
 RGB 사이클에서의 사용법. 도메인 테스트는 Spring 컨텍스트 없이 **직접 생성**해 쓰는 것이
 가장 빠르다 (profile 빈은 앱을 `inMemory`로 실행할 때 쓰인다):
@@ -171,6 +173,7 @@ API로 노출하지 말고 테스트의 `@BeforeEach`에서 Repository로 직접
 @SpringBootTest
 @AutoConfigureMockMvc
 @Sql("/sql/members.sql")           // 쓰기 API가 인수 조건에 없으므로 SQL로 직접 시드
+@ActiveProfiles("local")           // docker compose는 local profile에서만 켜진다
 class MemberApiTest {
 
     @Autowired

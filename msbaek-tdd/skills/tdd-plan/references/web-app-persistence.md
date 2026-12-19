@@ -175,6 +175,8 @@ class InMemoryMemberRepositoryTest extends MemberRepositoryContractTest { ... } 
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = NONE)   // DataSource 생성 방식과 무관하게 실제 DB 사용을 고정한다 (아래 주)
+@Import(MemberRepositoryImpl.class)
+@ActiveProfiles("local")                     // docker compose는 local profile에서만 켜진다
 class MemberRepositoryImplTest extends MemberRepositoryContractTest { ... }      // docker MySQL — compose.yaml이 제공 (web-app-skeleton.md)
 ```
 
