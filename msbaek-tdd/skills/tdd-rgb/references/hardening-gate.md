@@ -12,10 +12,11 @@
 제안 블록을 만들기 전에 순서대로 확인한다:
 
 1. **Java 프로젝트인가** — 아니면 제안 생략(도구 3종 모두 Java 전용).
-2. **Maven인가** — CRAP·mutation은 Maven 전용(pom.xml 필요)이다. 프로젝트 루트에 `pom.xml`이
-   없으면(Gradle 등) 이 둘은 생략하고 한 줄만 남긴다:
-   `CRAP·mutation 제안 생략 — Maven 전용 (이 프로젝트: Gradle). DRY 제안은 계속 진행`
-   (dry4java는 Maven·Gradle 무관하게 임의 Java 소스에 동작하므로 생략하지 않는다)
+2. **빌드 도구가 Maven 또는 Gradle인가** — CRAP·mutation은 프로젝트 루트에 `pom.xml` 또는
+   `build.gradle(.kts)`가 필요하다. 둘 다 없으면 이 둘은 생략하고 한 줄만 남긴다:
+   `CRAP·mutation 제안 생략 — Maven·Gradle 프로젝트 아님. DRY 제안은 계속 진행`
+   (dry4java는 빌드 도구와 무관하게 임의 Java 소스에 동작하므로 생략하지 않는다.
+   Gradle 지원은 작성자 fork 기준이다 — `../../../references/hardening-tools.md` §5)
 3. **도구가 설치돼 있는가** — `../../../references/hardening-tools.md` §3으로 도구별 존재를
    판정한다. 미설치 도구의 제안 줄은 생략하고 블록 끝에 미설치 목록 한 줄을 남긴다.
 4. **변경 파일이 있는가** — 시작 커밋부터 HEAD까지의 diff에 `src/main/java` 변경이
@@ -61,7 +62,7 @@
   (Uncle Bob의 Hardener는 100% 커버리지·전 뮤턴트 소멸을 목표로 실행하지만,
   여기서는 사람이 결과를 읽고 판단하는 비용을 고려해 1개로 좁힌다.)
 - 제안 문구는 사용자가 그대로 복사해 요청할 수 있는 자연어 명령이어야 한다.
-- Gradle이면(§1-2) ①의 CRAP 줄과 ③ 전체를 제외하고 DRY 점검 + ② 구조 정리만 남긴다. ④는 유지한다.
+- Maven·Gradle 프로젝트가 아니면(§1-2) ①의 CRAP 줄과 ③ 전체를 제외하고 DRY 점검 + ② 구조 정리만 남긴다. ④는 유지한다.
 
 ## 3. 도구 (플러그인 로컬 신설 금지)
 

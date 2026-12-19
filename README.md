@@ -228,7 +228,7 @@ Blue (Composed Method 지향 Local Tidying)
 실행하는 명령을 제안만 하고(설치는 `msbaek-tdd/references/hardening-tools.md`),
 실행 여부는 사용자가 결정한다. 순서는 ① CRAP·DRY → ② `/system-wide-refactoring` →
 ③ mutation → ④ `.feature`의 값 연결 확인 (`/tdd-rgb`와 동일한 정본을 참조하므로 위 설명이 그대로 적용된다.
-CRAP·mutation은 Maven 프로젝트 한정, DRY와 gherkin-mutate는 무관).
+CRAP·mutation은 Maven·Gradle 프로젝트, DRY와 gherkin-mutate는 빌드 도구와 무관).
 
 #### `/tdd-legacy` — 레거시 코드 안전망 구축
 
@@ -380,7 +380,7 @@ flowchart TD
 ```
 
 - 하드닝 게이트의 순서는 비용순이 아니라 **파이프라인순**입니다 — ②의 구조 정리가 뮤테이션 지점을 바꾸므로 ③은 ② 다음에, ④는 마지막에 옵니다. 적용 조건·제안 블록 형식의 정본은 `skills/tdd-rgb/references/hardening-gate.md`입니다.
-- CRAP·mutate4java는 Maven 전용이므로 Gradle 프로젝트에서는 ①의 DRY 점검, ②, ④(`.feature`가 있을 때)만 제안됩니다.
+- CRAP·mutate4java는 Maven·Gradle 프로젝트에서 동작합니다(작성자 fork 기준). 그 외 빌드 도구에서는 ①의 DRY 점검, ②, ④(`.feature`가 있을 때)만 제안됩니다.
 - web-app-finish가 적대적 리뷰보다 앞서는 이유: 리뷰 diff가 JPA 완성·DSL 개선까지 포함한 전체 구현을 덮어야 하기 때문입니다 (`skills/tdd-rgb/references/web-app-finish.md`).
 
 ### 기존 코드 리팩토링 (TDD 없이)
