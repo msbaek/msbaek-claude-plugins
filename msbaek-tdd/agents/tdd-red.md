@@ -139,6 +139,11 @@ printer는 테스트 코드에 둔다(프로덕션에 이미 있으면 재사용
 timestamp 등 non-deterministic 요소는 scrubbing 처리. **새로 만든 승인은 실패 주입으로
 비공허성을 확인**한다.
 
+**빈 승인 파일 주의**: diff 도구 reporter(`GenericDiffReporter`)는 첫 실패 실행에서 빈
+`*.approved.txt`를 생성한다. received가 비어 있으면(예: 응답 본문 없음) 재실행이 그 빈 파일과
+비교해 통과한다. Red를 확인한 뒤 `*.approved.txt`가 비어 있는지 확인하고, 비어 있으면
+삭제한 뒤 다시 실행한다.
+
 단순히 한두 값만 비교하면 되면(bowling score, 계산기 결과 등) `assertThat()`을 쓴다.
 판단이 어려우면 assert를 작성하기 전에 사용자에게 질문한다.
 
