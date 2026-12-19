@@ -23,6 +23,13 @@ allowed-tools: Write, Edit, Read, Bash(git add:*), Bash(git commit:*), Bash(git 
 
 ## 기본 플로우 (경량)
 
+0. **(선택) 경계 식별 제안** — plan-input 또는 사용자 설명에 새 상태·불변식을 가진 개념이
+   있고 경계 식별 기록 문서(`<topic>-boundaries.md`)가 없으면, 앵커 초안 작성 전에
+   `/tdd-boundaries` 실행을 제안할 수 있다. 실행 여부는 사용자가 정한다. 실행하지 않으면
+   그대로 1로 진행한다. 이 제안은 승인 왕복에 포함하지 않는다. 경계 결정은 plan-input에
+   먼저 반영되고, 앵커는 그 결과로 작성된다. 기록 문서가 있으면 앵커 문서 상단에
+   `경계 기록: <경로>` 한 줄을 추가하고, E-2에서 그 경로를 `tdd-skeleton-builder` 위임
+   prompt에 포함한다. 기준의 정본은 `../../references/boundary-identification.md`
 1. **`tdd-anchor-drafter` 에이전트 1회 호출** — plan-input 문서(있으면)·템플릿 문서
    경로를 전달. 규칙·예제 검산표·미확정을 문서에 채우고 Gherkin DRY 자가 점검을 거친
    `.feature`용 Gherkin 초안을 반환받는다

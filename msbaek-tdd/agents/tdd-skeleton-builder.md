@@ -58,7 +58,10 @@ thinnest(기능이 얇은가)라는 서로 다른 두 축을 동시에 만족시
 
 - **입력**: 앵커 문서 경로(규칙·예제) + E-1이 생성한 `.feature`(어떤 HTTP 요청이 인수
   조건인지의 정본) + `tdd-acceptance-builder`가 이미 구축했다면 그 Driver의 Target
-  Design
+  Design + 경계 식별 기록 문서 경로(있으면 — `/tdd-boundaries`의 산출물). 기록이 있으면
+  이번 슬라이스가 관통하는 aggregate에 한해 패키지와 repository의 이름·위치를 기록의
+  `## 결과` 표에 맞춘다. 기록의 repository 전부를 생성하지 않는다(thinnest). 기록에 없는
+  경계를 추가하지 않는다
 - **출력**: Walking Skeleton 코드(Controller·DTO·Repository 2종·Profile 설정) +
   `application.yaml`(OSIV off, docker compose off) + `application-local.yaml`(docker compose on,
   `skip.in-tests=false`, `ddl-auto`, show-sql) + `application-inMemory.yaml`(DataSource·JPA

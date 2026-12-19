@@ -14,7 +14,7 @@ Kent Beck의 TDD 원칙을 기반으로, 앵커 작성(규칙 + 예제 검산표
 > `/tdd` 진입부터 계획·구현 파이프라인, 기어별 스킬 라우팅, 독립 진입점까지 한 장으로.
 
 > **[아키텍처 지도 (인터랙티브 HTML) →](https://htmlpreview.github.io/?https://github.com/msbaek/msbaek-claude-plugins/blob/main/docs/architecture-map.html)**
-> 스킬 28개·에이전트 9개·정본 references 15개를 실제 코드 스캔 기반으로 — 라이프사이클 흐름 탭과
+> 스킬 29개·에이전트 9개·정본 references 16개를 실제 코드 스캔 기반으로 — 라이프사이클 흐름 탭과
 > 스킬↔에이전트 의존 그래프 탭, 노드 hover/클릭으로 상세 확인.
 
 ## 설치
@@ -161,6 +161,20 @@ TDD 프로젝트의 진입점입니다. 템플릿 문서와 테스트 클래스�
 - **태그 기반 가역 제외** — 미구현 시나리오를 태그로 제외했다가 구현 후 복원
 - 기존 JUnit 인수 테스트의 이관도 지원
 - 도입 시점: 프로젝트 시작 시 또는 나중에 (tdd-plan 리뷰에서 승인된 Gherkin 초안을 실행 가능한 명세로 승격)
+
+#### `/tdd-boundaries` — 경계 식별 기록 (선택)
+
+```
+/tdd-boundaries [plan-input 경로 | 앵커 문서 경로]
+```
+
+Bounded Context·aggregate·repository를 어떤 근거로 나눴는지 질의응답으로 식별하고,
+결정·버린 대안·기준과의 차이를 `<topic>-boundaries.md`에 기록합니다. `/tdd-plan`이
+시작 시(앵커 작성 전)에 실행을 제안하고, 실행 여부는 사용자가 정합니다.
+
+- 기준의 정본: `msbaek-tdd/references/boundary-identification.md` (기준마다 ID와 출처)
+- 완성 예: `msbaek-tdd/skills/tdd-boundaries/references/example-cart-boundaries.md`
+- 버린 대안과 그 이유는 사용자 답변에서만 가져옵니다. 기준과 다른 결정은 금지하지 않고 차이와 이유를 기록합니다.
 
 #### `/tdd-rgb` — Red-Green-Blue 사이클
 
@@ -349,7 +363,8 @@ TDD 세션이 끝난 뒤 "어느 단계·에이전트에서 시간과 토큰이 
 
 ```mermaid
 flowchart TD
-    A["0. 원천 자료 준비<br>/tdd-plan-input (선택)"] --> B["/tdd-plan"]
+    A["0. 원천 자료 준비<br>/tdd-plan-input (선택)"] --> A2["경계 식별<br>/tdd-boundaries (선택, tdd-plan이 제안)"]
+    A2 --> B["/tdd-plan"]
     subgraph PLAN["/tdd-plan — 기본은 앵커 1회 + 리뷰 1회, --full은 단계별 승인"]
         B --> C["tdd-anchor-drafter 에이전트 1회<br>규칙 + 예제 검산표 + 미확정 + Gherkin 초안"]
         C --> D["사용자 리뷰 1회<br>앵커 + Gherkin 초안 + DRY 점검 + 미확정 질문"]
@@ -411,6 +426,7 @@ msbaek-claude-plugins/
 │   ├── skills/
 │   │   ├── tdd/                      # /tdd 오케스트레이터
 │   │   ├── tdd-plan/                 # /tdd-plan 계획 수립
+│   │   ├── tdd-boundaries/           # /tdd-boundaries 경계 식별 기록 (BC·aggregate·repository)
 │   │   ├── tdd-rgb/                  # /tdd-rgb 사이클 조율 (step-wise)
 │   │   ├── tdd-feature/              # /tdd-feature feature 단위 자율 구현
 │   │   ├── cucumber-acceptance/      # /cucumber-acceptance 인수 테스트 구축
@@ -455,7 +471,7 @@ msbaek-claude-plugins/
 
 ### 아키텍처 지도 (인터랙티브)
 
-전체 스킬 28개·에이전트 9개·정본 references 15개를 한눈에 보려면
+전체 스킬 29개·에이전트 9개·정본 references 16개를 한눈에 보려면
 [`docs/architecture-map.html`](https://htmlpreview.github.io/?https://github.com/msbaek/msbaek-claude-plugins/blob/main/docs/architecture-map.html)을 열어보세요
 (GitHub 클론 없이 바로 렌더링됩니다). 로컬에서는 `open docs/architecture-map.html`.
 
