@@ -543,7 +543,7 @@ Web App 단계 E-2: Walking Skeleton
 | **tdd-example-designer** (--full 전용) | Plan 단계 2 초안 — Gherkin 핵심 예시 | 경계 조건 5종 스캔(특히 집계 경계), Specification by Example |
 | **tdd-test-list** (--full 전용) | Plan 단계 3 초안 — Unit Test 목록 | Gherkin과 두 계층 중복 금지, Degenerate→General 도출 절차 |
 | **tdd-plan-critic** (--full 전용, 읽기 전용) | Plan 문서 교차검증 | §1~§3 동시 대조, 정본 부재·모순·집계 경계 누락 탐지, 재현 시나리오 기반 보고 |
-| **tdd-acceptance-builder** | Web App E-1 — 인수 테스트 구축/이관 | Four Layer(Protocol Driver 분리), 인수 조건에 없는 쓰기 API를 지어내지(invent) 않음, 완료 후 직접 커밋 |
+| **tdd-acceptance-builder** | Web App E-1 — 인수 테스트 구축/이관 | Four Layer(Protocol Driver 분리), 인수 조건에 없는 쓰기 API를 억지로 만들어내지(invent) 않음, 완료 후 직접 커밋 |
 | **tdd-skeleton-builder** | Web App E-2 — Walking Skeleton | real≠thinnest 두 축, OSIV 항상 off, 가드가 경계보다 먼저, 실패 주입으로 가드 비공허성 확인 |
 
 ### 관측 계층 (에이전트 호출 로그)

@@ -67,7 +67,7 @@ thinnest(기능이 얇은가)라는 서로 다른 두 축을 동시에 만족시
 ## 에러 핸들링
 
 - **인수 조건에 쓰기(POST) 요청이 없음** → 쓰기 API를 만들지 않고, Repository로
-  직접 시드 후 읽기 경로 하나만 HTTP로 관통시킨다(지어내기(invent) 금지)
+  직접 시드 후 읽기 경로 하나만 HTTP로 관통시킨다(억지로 만들어내기(invent) 금지)
 - **테스트가 compose를 건너뛰고 임베디드 DB에 연결됨** → `spring.docker.compose.skip.in-tests=false`
   누락. 실행 SQL 로그(MySQL dialect)로 확인 후 설정 추가
 - **Docker Compose를 쓸 수 없는 환경**(CI에 compose 없음 등) → Testcontainers 대안으로

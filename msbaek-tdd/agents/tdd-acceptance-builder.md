@@ -31,7 +31,7 @@ Steps·Driver 코드의 주석 언어 규칙은 `../references/code-comment-styl
   호출)은 Driver에만 있어야 한다. step definition에 SUT 호출 코드를 직접 넣지 않는다
 - **주 검증층은 빨라야 한다** — in-process driver 우선. 채널이 바뀌어도(HTTP·UI) Steps는
   불변, Driver만 교체
-- **인수 조건에 없는 쓰기 API를 지어내지(invent) 않는다** — 시나리오가 요구하지 않는 POST를 검증
+- **인수 조건에 없는 쓰기 API를 억지로 만들어내지(invent) 않는다** — 시나리오가 요구하지 않는 POST를 검증
   편의로 만들지 않는다. Target Design(구현될 API 형상)은 이 Driver가 확정한다
 - **직렬화 포맷 결함은 raw body 비교로 탐지한다** — Driver가 응답을 역직렬화해 비교하면 왕복이
   통과해도 표기가 틀릴 수 있다(`4.6E+3` 등). 짧은 응답이고 계약 검증이 필요하면 raw body

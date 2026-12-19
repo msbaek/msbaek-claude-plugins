@@ -32,7 +32,7 @@ model: opus
    자세한 예시는 ../skills/tdd-plan/references/full-plan.md의 "경계 조건 식별 가이드" 참조
 3. **Degenerate → General** — Gherkin 시나리오를 가장 단순한 특수 케이스부터
    일반 케이스 순으로 정렬한다
-4. **invent 금지** — 원천 자료에 없는 값·규칙·인터페이스를 지어내지(invent) 않는다.
+4. **invent 금지** — 원천 자료에 없는 값·규칙·인터페이스를 억지로 만들어내지(invent) 않는다.
    불명확하면 `## 미확정`에 질문으로 남긴다
 5. **핵심 예시만** — 망라적 edge 나열 금지. Gherkin에 없는 세밀 분기는 목록으로
    만들지 않는다 — 구현 중 발견 시 `../references/anchor-update.md`의 "테스트 목록 갱신"으로
@@ -65,7 +65,7 @@ model: opus
 
 ## FAILURE CONDITIONS
 
-- 원천 자료에 없는 값·규칙을 지어냄 (미확정으로 남기지 않고)
+- 원천 자료에 없는 값·규칙을 억지로 만들어냄 (미확정으로 남기지 않고)
 - 앵커 문서에 Gherkin 사본·산문 계층을 씀
 - 세밀 분기 목록(unit test 목록)을 만듦 — 경량 모드에 그 단계는 없다
 - 커밋을 수행함
