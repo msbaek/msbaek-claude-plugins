@@ -63,6 +63,28 @@ class InMemoryBasketRepository implements BasketRepository {
 class JpaBasketRepository implements BasketRepository { ... }
 ```
 
+**`@Profile`만으로는 DB 의존이 제거되지 않는다 (실측: Spring Boot 3.5.16, [tmpl](https://github.com/msbaek/tmpl))**
+
+`inMemory` profile에서도 DataSource·JPA auto-configuration은 동작한다. 제외하지 않으면
+`inMemory` 테스트가 DB 연결을 시도하고, docker가 없는 환경에서 실패한다. `inMemory`
+profile 설정에서 auto-configuration을 제외한다:
+
+```yaml
+# application-inMemory.yaml — 클래스명은 Boot 3.x 기준
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration
+      # p6spy starter를 도입한 경우에만
+      - com.github.gavlyukovskiy.boot.jdbc.decorator.DataSourceDecoratorAutoConfiguration
+```
+
+- 뒤의 세 항목은 DataSource bean이 없으면 조건부로 비활성화된다. 명시는 이중 방어다.
+- `inMemory` profile에는 TransactionManager가 없다. `@Transactional`이 적용되지 않는다.
+  `inMemory` 테스트는 트랜잭션 경계를 검증하지 않는다.
+
 **네이밍 주의 — Spring Data 자동 프래그먼트와의 충돌 (실제 빌드 실패 사례)**
 
 Spring Data JPA는 리포지토리 인터페이스 `X`가 있으면 같은 패키지의 `XImpl`을 "커스텀
@@ -218,7 +240,7 @@ class MemberApi {
 skeleton 테스트에 Fake Repository를 주입하지 않는다(real 위반). docker MySQL을
 **Spring Boot Docker Compose**로 띄우고 진짜 JPA 경로로 관통한다 — `compose.yaml`
 하나를 `bootRun`과 테스트가 공유하고, 연결 정보(url·user·password)는 Spring Boot가
-compose 파일에서 읽어 자동 설정하므로 `application.yml`에 datasource 설정을 쓰지 않는다:
+compose 파일에서 읽어 자동 설정하므로 설정 파일에 datasource 설정을 작성하지 않는다:
 
 ```kotlin
 // build.gradle.kts — testAndDevelopmentOnly (developmentOnly는 test classpath에서
@@ -240,14 +262,33 @@ services:
       - '3306:3306'
 ```
 
+개발용 설정(compose, `ddl-auto`, SQL 로깅)은 `local` profile에 둔다. profile 없이
+`application.yaml`에 두면 이 프로젝트를 복사한 프로젝트가 그 설정을 그대로 배포한다.
+`spring-boot-docker-compose`는 classpath에 있으면 기본으로 활성화되므로 기본 설정에서
+끄고 `local`에서 켠다:
+
 ```yaml
-# application.yml
+# application.yaml — 모든 환경의 기본값
 spring:
   docker:
     compose:
+      enabled: false                     # classpath에 있으면 기본 활성 — 기본 설정에서 끈다
+  jpa:
+    open-in-view: false
+```
+
+```yaml
+# application-local.yaml — bootRun과 실제 DB 테스트 전용
+spring:
+  docker:
+    compose:
+      enabled: true
       lifecycle-management: start_only   # 종료 시 컨테이너를 내리지 않음 — 재실행이 빠르다
       skip:
         in-tests: false                  # 기본 true — 이게 없으면 테스트에서 compose를 건너뛴다
+  jpa:
+    hibernate:
+      ddl-auto: update
 ```
 
 ```java
@@ -276,18 +317,18 @@ public class CreateShoppingBasketTest {
 
 | 방법 | 장점 | 주의 |
 |---|---|---|
-| **Spring Boot Docker Compose** (기본) | `compose.yaml` 하나를 `bootRun`과 테스트가 공유, datasource 설정·`@Container`/`@ServiceConnection` 보일러플레이트 없음 | `skip.in-tests=false`를 누락하면 테스트에서 조용히 건너뛰어 임베디드 DB로 대체됨(아래 "관통 확인"으로 탐지한다). CI에는 Docker Compose가 있어야 한다 |
+| **Spring Boot Docker Compose** (기본) | `compose.yaml` 하나를 `bootRun`과 테스트가 공유, datasource 설정·`@Container`/`@ServiceConnection` 보일러플레이트 없음 | `skip.in-tests=false`를 누락하면 테스트에서 compose를 건너뛴다. classpath에 임베디드 DB가 있으면 그것으로 조용히 대체되고, 없으면 DataSource 구성이 실패한다(아래 "관통 확인"으로 탐지한다). CI에는 Docker Compose가 있어야 한다 |
 | **Testcontainers** (대안) | 테스트가 컨테이너 수명을 소유, CI에서 표준 (`@Testcontainers` + `@Container @ServiceConnection static MySQLContainer<?>`) | 일부 Docker 환경(OrbStack 등)에서 docker-java의 API 버전 협상이 실패하면 `1.32`로 폴백해 "minimum supported API version is 1.40" 오류. 라이브러리 문제이며 `systemProperty("api.version", "1.41")`로 우회 가능 |
 
 ## 관통 확인 — 실행 SQL 로깅
 
 real 원칙은 "진짜 DB를 거쳤다"고 **선언**하는 것으로 지켜지지 않는다. 이 단계의 실패는
-대부분 조용하다 — 임베디드 DB로 대체되거나(아래 5단계의 `replace = NONE` 항목),
+대부분 조용하다 — compose를 건너뛰어 임베디드 DB로 대체되거나(위 표의 `skip.in-tests`),
 설정이 무시되어 의도한 경로가 아닌 곳으로 실행된다. 테스트는 그대로 초록색이다.
 그래서 skeleton을 세울 때 **실행된 SQL을 눈으로 확인할 수단**을 함께 넣는다.
 
 ```yaml
-# 기본 — 의존성 추가 없음. 실행된 SQL 문장을 로그로 본다
+# application-local.yaml — 의존성 추가 없음. 실행된 SQL 문장을 로그로 본다
 spring:
   jpa:
     show-sql: true
@@ -344,13 +385,16 @@ public class PrettySqlFormatter implements MessageFormattingStrategy {
 ```
 
 ```yaml
-# application.yml — 최상위 prefix 는 decorator. `spring.` 을 앞에 붙이지 않는다
+# application-local.yaml — 최상위 prefix 는 decorator. `spring.` 을 앞에 붙이지 않는다
 decorator:
   datasource:
     p6spy:
       enable-logging: true
       logging: slf4j
 ```
+
+starter의 `enable-logging` 기본값은 true다. 설정이 없으면 모든 환경에서 바인딩 값이 포함된
+SQL이 로깅된다. `application.yaml`에 `enable-logging: false`를 명시하고 `local`에서만 켠다.
 
 **버전 주의**: 이 스타터는 Spring Boot 메이저 버전에 의존한다. 맞지 않는 조합을 쓰면
 자동 설정이 적용되지 않고, 그 실패 역시 조용하다.

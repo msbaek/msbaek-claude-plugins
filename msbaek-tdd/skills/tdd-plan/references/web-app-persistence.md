@@ -174,9 +174,15 @@ abstract class MemberRepositoryContractTest {
 class InMemoryMemberRepositoryTest extends MemberRepositoryContractTest { ... }  // Spring 없음, 매 빌드
 
 @DataJpaTest
-@AutoConfigureTestDatabase(replace = NONE)   // 없으면 임베디드 DB로 조용히 대체됨 — MySQL 검증 무력화
+@AutoConfigureTestDatabase(replace = NONE)   // DataSource 생성 방식과 무관하게 실제 DB 사용을 고정한다 (아래 주)
 class MemberRepositoryImplTest extends MemberRepositoryContractTest { ... }      // docker MySQL — compose.yaml이 제공 (web-app-skeleton.md)
 ```
+
+> `replace = NONE`의 근거(실측: Spring Boot 3.5.16): `@AutoConfigureTestDatabase`의 기본값은
+> `Replace.NON_TEST`다. Docker Compose로 얻은 연결은 테스트 DB로 인식되어 대체되지 않는다.
+> 속성을 제거해도 계약 테스트는 docker MySQL에서 실행된다. 그래도 `NONE`을 유지한다 —
+> `NON_TEST`는 테스트 DB로 인식하지 못한 DataSource를 대체하므로, 선택이 DataSource 생성
+> 방식에 의존하게 된다.
 
 스냅샷 조항을 만족하려면 in-memory 어댑터도 **저장·조회 양쪽에서 복사**해야 한다
 (정본: https://github.com/msbaek/tmpl/blob/main/src/main/java/pe/msbaek/tmpl/member/InMemoryMemberRepository.java):

@@ -27,8 +27,9 @@ Walking Skeleton에서 최소 JPA로 시작해 RGB 사이클 동안 `inMemory` p
 - 구현 전환은 **profile로** 한다 — `@TestConfiguration` 주석 토글 금지
   (`inMemory` = Map 기반, 그 외 모든 profile = JPA)
 - 인수 테스트·계약 테스트(JPA)는 H2가 아니라 실제 MySQL로 실행 — Spring Boot Docker Compose(`compose.yaml`, `skip.in-tests=false`) 사용.
-  `@DataJpaTest`에는 `@AutoConfigureTestDatabase(replace = NONE)`가 없으면 임베디드 DB로
-  조용히 대체된다
+  `@DataJpaTest`에는 `@AutoConfigureTestDatabase(replace = NONE)`를 명시한다. Boot 3.5의
+  기본값 `NON_TEST`는 Docker Compose 연결을 대체하지 않지만, `NONE`은 DataSource 생성
+  방식과 무관하게 실제 DB 사용을 고정한다(근거: `tdd-plan/references/web-app-persistence.md`)
 
 ## DSL 개선
 

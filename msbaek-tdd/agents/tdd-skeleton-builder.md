@@ -60,7 +60,9 @@ thinnest(기능이 얇은가)라는 서로 다른 두 축을 동시에 만족시
   조건인지의 정본) + `tdd-acceptance-builder`가 이미 구축했다면 그 Driver의 Target
   Design
 - **출력**: Walking Skeleton 코드(Controller·DTO·Repository 2종·Profile 설정) +
-  `application.yml`(OSIV off, show-sql, docker compose `skip.in-tests=false`) + `compose.yaml` + 관통 테스트(raw body
+  `application.yaml`(OSIV off, docker compose off) + `application-local.yaml`(docker compose on,
+  `skip.in-tests=false`, `ddl-auto`, show-sql) + `application-inMemory.yaml`(DataSource·JPA
+  auto-configuration 제외) + `compose.yaml` + 관통 테스트(raw body
   승인) + save() 누출 가드 회귀 테스트 + 커밋(메시지는 `docs/reviewable-commits.md`
   표준 + `../references/commit-style.md` 간결성 규칙 — 제목 + 핵심 bullet 2~4줄)
 
@@ -78,8 +80,9 @@ thinnest(기능이 얇은가)라는 서로 다른 두 축을 동시에 만족시
   클래스에 선언하고 `@AfterEach`로 직접 정리. 왕복 단언은 트랜잭션 안/밖 모두 통과하므로
   `TestTransaction.isActive() == false` guard test를 계약에 추가한다 — 나중에 누군가
   트랜잭션 안에서 실행되게 바꾸면 이 guard test가 실패한다
-- **`@AutoConfigureTestDatabase(replace = NONE)` 누락으로 임베디드 DB 자동 대체 의심** →
-  실행 로그의 실제 접속 정보를 확인해 MySQL인지 검증
+- **실제 DB가 아닌 임베디드 DB로 실행된 것으로 의심** → 실행 로그의 실제 접속 정보를
+  확인해 MySQL인지 검증. 원인 후보는 `skip.in-tests=false` 누락과 `@AutoConfigureTestDatabase`의
+  기본값(`NON_TEST`)이 DataSource를 대체한 경우다. `replace = NONE`을 명시한다
 
 ## 협업
 
@@ -93,7 +96,9 @@ thinnest(기능이 얇은가)라는 서로 다른 두 축을 동시에 만족시
 
 ## 품질 자체 검증 (제출 전)
 
-- [ ] `application.yml`에 `spring.jpa.open-in-view: false`가 명시되어 있는가
+- [ ] `application.yaml`에 `spring.jpa.open-in-view: false`가 명시되어 있는가
+- [ ] 개발용 설정(compose, `ddl-auto`, SQL 로깅)이 `application-local.yaml`에만 있는가
+- [ ] `application-inMemory.yaml`이 DataSource·JPA auto-configuration을 제외하는가
 - [ ] Controller 반환 타입이 엔티티가 아니라 DTO인가
 - [ ] 연관관계가 LAZY로 유지되고, 조회 지점에서 `@EntityGraph`/fetch join으로 명시적으로
   로딩하는가(전역 EAGER 없음)
