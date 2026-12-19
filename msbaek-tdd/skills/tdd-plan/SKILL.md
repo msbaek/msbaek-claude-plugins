@@ -1,6 +1,6 @@
 ---
 name: tdd-plan
-description: TDD Planning (Spec Anchored) - 얇은 앵커 문서(규칙 + 예제 검산표 + 미확정)를 에이전트 1회 + 사용자 리뷰 1회로 작성. --full로 3단계 풀 플로우(도메인 규칙→예시→테스트 목록). "TDD 계획 문서", "앵커 문서 작성", "테스트 목록 뽑아줘", "plan 세우고 TDD", "/tdd-plan" 요청 시 사용. 단, 요구사항 원천 문서를 먼저 만드는 것은 /tdd-plan-input, plan 합의 후 자율 구현까지는 /tdd-feature가 적합. /tdd-plan [plan-doc-path] [--full]로 호출.
+description: TDD Planning (Spec Anchored) - 얇은 앵커 문서(규칙 + 예제 검산표 + 미확정)를 에이전트 1회 + 사용자 리뷰 1회로 작성. --full로 3단계 풀 플로우(도메인 규칙→예시→테스트 목록). "TDD 계획 문서", "앵커 문서 작성", "테스트 목록 뽑아줘", "plan 세우고 TDD", "/tdd-plan" 요청 시 사용. 단, 요구사항 원천 문서를 먼저 만드는 것은 /tdd-plan-input, plan 합의 후 자율 구현까지는 /tdd-feature, Bounded Context·aggregate 경계 식별은 /tdd-boundaries가 적합. /tdd-plan [plan-doc-path] [--full]로 호출.
 argument-hint: "[plan-doc-path] [--full]"
 allowed-tools: Write, Edit, Read, Bash(git add:*), Bash(git commit:*), Bash(git status:*)
 ---
@@ -27,9 +27,10 @@ allowed-tools: Write, Edit, Read, Bash(git add:*), Bash(git commit:*), Bash(git 
    있고 경계 식별 기록 문서(`<topic>-boundaries.md`)가 없으면, 앵커 초안 작성 전에
    `/tdd-boundaries` 실행을 제안할 수 있다. 실행 여부는 사용자가 정한다. 실행하지 않으면
    그대로 1로 진행한다. 이 제안은 승인 왕복에 포함하지 않는다. 경계 결정은 plan-input에
-   먼저 반영되고, 앵커는 그 결과로 작성된다. 기록 문서가 있으면 앵커 문서 상단에
-   `경계 기록: <경로>` 한 줄을 추가하고, E-2에서 그 경로를 `tdd-skeleton-builder` 위임
-   prompt에 포함한다. 기준의 정본은 `../../references/boundary-identification.md`
+   먼저 반영되고, 앵커는 그 결과로 작성된다. 기록 문서가 있는데 앵커 문서에
+   `경계 기록: <경로>` 줄이 없으면 상단에 추가한다(`/tdd-boundaries`가 이미 추가했으면
+   그대로 둔다). 3의 커밋에 기록 문서와 plan-input 변경을 포함한다. E-2에서 기록 문서
+   경로를 `tdd-skeleton-builder` 위임 prompt에 포함한다. 기준의 정본은 `../../references/boundary-identification.md`
 1. **`tdd-anchor-drafter` 에이전트 1회 호출** — plan-input 문서(있으면)·템플릿 문서
    경로를 전달. 규칙·예제 검산표·미확정을 문서에 채우고 Gherkin DRY 자가 점검을 거친
    `.feature`용 Gherkin 초안을 반환받는다
@@ -145,8 +146,8 @@ real(실행 경로가 진짜인가)과 thinnest(기능이 얇은가)는 다른 �
 대체하면 real 위반이고, 합산·할인 같은 비즈니스 규칙이 들어가면 thinnest 위반이다.
 
 **`tdd-skeleton-builder` 에이전트에 위임한다** — 승인된 앵커 문서 경로(어떤 HTTP 요청이
-인수 조건인지 판단 근거) + E-1에서 `tdd-acceptance-builder`가 확정한 Target Design을
-전달한다. 이 단계에서 함께 확정되는 불변 규칙(에이전트가 판단·적용하는 것 — 미루면 우회가
+인수 조건인지 판단 근거) + E-1에서 `tdd-acceptance-builder`가 확정한 Target Design +
+경계 식별 기록 문서 경로(있으면 — 기본 플로우 0)를 전달한다. 이 단계에서 함께 확정되는 불변 규칙(에이전트가 판단·적용하는 것 — 미루면 우회가
 누적된 뒤에 되돌려야 한다):
 
 - `spring.jpa.open-in-view: false`를 **명시**한다. 항목이 아예 없으면 Spring Boot 기본값

@@ -94,7 +94,8 @@ FQCN을 기반으로 다음 경로를 결정합니다:
    `../../references/code-comment-style.md`를 따른다
 3. 산출물 커밋 1회 — 템플릿 문서 + 빈 테스트 클래스(+ 새로 만든 빌드 골격이 있으면 함께).
    메시지 형식·한글 안전 방식은 `../../references/commit-style.md`를 따른다
-4. **"/tdd-plan 실행하세요"** 안내
+4. **"/tdd-plan 실행하세요"** 안내 (새 aggregate가 필요한 작업이면 `/tdd-plan`이 시작 시
+   `/tdd-boundaries` 경계 식별을 제안한다)
 
 #### Case B: 템플릿 있음 → 진행 상황 분석
 
