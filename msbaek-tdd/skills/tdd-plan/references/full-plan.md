@@ -40,11 +40,11 @@ tdd-test-list(단계 3) → tdd-plan-critic(교차검증). 각 단계 승인 후
 
 ### (선택) 단계 0: 경계 식별 제안
 
-plan-input 또는 사용자 설명에 새 상태·불변식을 가진 개념이 있고 경계 식별 기록 문서
-(`<topic>-boundaries.md`)가 없으면, 단계 1 전에 `/tdd-boundaries` 실행을 제안할 수 있다.
+TDD 유형이 `web-app`이고, 이 작업에 repository가 없는 새 aggregate가 필요하며, 경계 식별
+기록 문서(`<topic>-boundaries.md`)가 없으면, 단계 1 전에 `/tdd-boundaries` 실행을 제안할 수 있다.
 실행 여부는 사용자가 정한다. 경계 결정은 plan-input에 먼저 반영되고, 단계 1~3은 그 결과로
-작성된다. 기록 문서가 있으면 템플릿 문서 상단에 `경계 기록: <경로>` 한 줄을 추가하고,
-E-2에서 그 경로를 `tdd-skeleton-builder` 위임 prompt에 포함한다(`../SKILL.md` 기본 플로우 0과
+작성된다. 기록 문서가 있는데 템플릿 문서에 `경계 기록: <경로>` 줄이 없으면 상단에 추가하고
+(`/tdd-boundaries`가 이미 추가했으면 그대로 둔다), E-2에서 그 경로를 `tdd-skeleton-builder` 위임 prompt에 포함한다(`../SKILL.md` 기본 플로우 0과
 같다). `tdd-plan-critic`의 검증 범위에는 경계 기록 문서를 포함하지 않는다.
 
 ### 단계 1: 요구사항 작성 — 도메인 규칙(0층) + User Story

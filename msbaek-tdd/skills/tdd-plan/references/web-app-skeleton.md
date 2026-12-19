@@ -65,9 +65,10 @@ class JpaBasketRepository implements BasketRepository { ... }
 
 **`@Profile`만으로는 DB 의존이 제거되지 않는다 (실측: Spring Boot 3.5.16, [tmpl](https://github.com/msbaek/tmpl))**
 
-`inMemory` profile에서도 DataSource·JPA auto-configuration은 동작한다. 제외하지 않으면
-`inMemory` 테스트가 DB 연결을 시도하고, docker가 없는 환경에서 실패한다. `inMemory`
-profile 설정에서 auto-configuration을 제외한다:
+`inMemory` profile에서도 DataSource·JPA auto-configuration은 동작한다. tmpl 실측: 제외하지
+않은 상태에서 `inMemory` 테스트가 DataSource를 생성했고, docker compose가 기본 설정에서 켜져
+있던 때에는 compose MySQL을 기동했다(docker가 없으면 `ProcessExitException`으로 실패).
+`inMemory` profile 설정에서 auto-configuration을 제외한다:
 
 ```yaml
 # application-inMemory.yaml — 클래스명은 Boot 3.x 기준
@@ -294,6 +295,9 @@ spring:
       ddl-auto: update
 ```
 
+`bootRun`은 `local` profile을 지정해 실행한다(`./gradlew bootRun --args='--spring.profiles.active=local'`).
+profile 없이 실행하면 DataSource 연결 정보가 없어 기동에 실패한다.
+
 ```java
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -320,13 +324,13 @@ public class CreateShoppingBasketTest {
 
 | 방법 | 장점 | 주의 |
 |---|---|---|
-| **Spring Boot Docker Compose** (기본) | `compose.yaml` 하나를 `bootRun`과 테스트가 공유, datasource 설정·`@Container`/`@ServiceConnection` 보일러플레이트 없음 | `skip.in-tests=false`를 누락하면 테스트에서 compose를 건너뛴다. classpath에 임베디드 DB가 있으면 그것으로 조용히 대체되고, 없으면 DataSource 구성이 실패한다(아래 "관통 확인"으로 탐지한다). CI에는 Docker Compose가 있어야 한다 |
+| **Spring Boot Docker Compose** (기본) | `compose.yaml` 하나를 `bootRun`과 테스트가 공유, datasource 설정·`@Container`/`@ServiceConnection` 보일러플레이트 없음 | `skip.in-tests=false`를 누락하면 테스트에서 compose를 건너뛴다(기본값 true). 그 결과 테스트가 의도한 docker MySQL이 아닌 경로로 실행될 수 있다(아래 "관통 확인"으로 탐지한다). CI에는 Docker Compose가 있어야 한다 |
 | **Testcontainers** (대안) | 테스트가 컨테이너 수명을 소유, CI에서 표준 (`@Testcontainers` + `@Container @ServiceConnection static MySQLContainer<?>`) | 일부 Docker 환경(OrbStack 등)에서 docker-java의 API 버전 협상이 실패하면 `1.32`로 폴백해 "minimum supported API version is 1.40" 오류. 라이브러리 문제이며 `systemProperty("api.version", "1.41")`로 우회 가능 |
 
 ## 관통 확인 — 실행 SQL 로깅
 
 real 원칙은 "진짜 DB를 거쳤다"고 **선언**하는 것으로 지켜지지 않는다. 이 단계의 실패는
-대부분 조용하다 — compose를 건너뛰어 임베디드 DB로 대체되거나(위 표의 `skip.in-tests`),
+대부분 조용하다 — compose를 건너뛰어 의도한 DB가 아닌 경로로 실행되거나(위 표의 `skip.in-tests`),
 설정이 무시되어 의도한 경로가 아닌 곳으로 실행된다. 테스트는 그대로 초록색이다.
 그래서 skeleton을 세울 때 **실행된 SQL을 눈으로 확인할 수단**을 함께 넣는다.
 

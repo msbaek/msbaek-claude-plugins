@@ -23,8 +23,9 @@ allowed-tools: Write, Edit, Read, Bash(git add:*), Bash(git commit:*), Bash(git 
 
 ## 기본 플로우 (경량)
 
-0. **(선택) 경계 식별 제안** — plan-input 또는 사용자 설명에 새 상태·불변식을 가진 개념이
-   있고 경계 식별 기록 문서(`<topic>-boundaries.md`)가 없으면, 앵커 초안 작성 전에
+0. **(web-app, 선택) 경계 식별 제안** — TDD 유형이 `web-app`이고, 이 작업에 repository가
+   없는 새 aggregate가 필요하며, 경계 식별 기록 문서(`<topic>-boundaries.md`)가 없으면,
+   앵커 초안 작성 전에
    `/tdd-boundaries` 실행을 제안할 수 있다. 실행 여부는 사용자가 정한다. 실행하지 않으면
    그대로 1로 진행한다. 이 제안은 승인 왕복에 포함하지 않는다. 경계 결정은 plan-input에
    먼저 반영되고, 앵커는 그 결과로 작성된다. 기록 문서가 있는데 앵커 문서에

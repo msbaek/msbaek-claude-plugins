@@ -169,8 +169,9 @@ TDD 프로젝트의 진입점입니다. 템플릿 문서와 테스트 클래스�
 ```
 
 Bounded Context·aggregate·repository를 어떤 근거로 나눴는지 질의응답으로 식별하고,
-결정·버린 대안·기준과의 차이를 `<topic>-boundaries.md`에 기록합니다. `/tdd-plan`이
-시작 시(앵커 작성 전)에 실행을 제안하고, 실행 여부는 사용자가 정합니다.
+결정·버린 대안·기준과의 차이를 `<topic>-boundaries.md`에 기록합니다. `web-app` 작업에
+새 aggregate가 필요하면 `/tdd-plan`이 시작 시(앵커 작성 전)에 실행을 제안하고, 실행 여부는
+사용자가 정합니다.
 
 - 기준의 정본: `msbaek-tdd/references/boundary-identification.md` (기준마다 ID와 출처)
 - 완성 예: `msbaek-tdd/skills/tdd-boundaries/references/example-cart-boundaries.md`
