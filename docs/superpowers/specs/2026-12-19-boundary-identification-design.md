@@ -184,7 +184,7 @@ skill 이름 `tdd-boundaries`와 기록 문서 기본 경로 `docs/<topic>-bound
 | repository 3개 | — | 없음 |
 
 - "버린 이유"는 사용자가 밝힌 것만 적는다. 위 표의 대안 중 사용자가 이유를 밝히지 않은 항목(단일 BC, `Order`를 `Cart`에 포함, 트랜잭션 둘로 분리)은 구현 단계에서 사용자에게 질문한다.
-- 이벤트 전달 수단(Spring application event, outbox 등)은 기록하지 않는다. tmpl Phase 3 plan에서 정한다.
+- 이벤트 전달 수단은 Spring application event다(사용자 결정 2026-12-19, 예제 리뷰에서 변경. 변경 전: 기록하지 않고 tmpl Phase 3 plan에서 정한다). 허용 지연은 tmpl Phase 3 plan에서 정한다.
 
 ### 5.6 `example-cart.md` 변경
 
