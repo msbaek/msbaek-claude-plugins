@@ -60,6 +60,20 @@ argument-hint: "[commit-ref]"
 8. Inline (Undo) — 이동 결과가 불균형하면 되돌리고 재추출한다. 리팩터링은 되돌릴 수 있어야 한다
 9. Reduce Setter Scope — private setter로 캡슐화 강화
 
+**B의 7~9단계 세부 순서 — 결정 로직을 aggregate root로 이동할 때**:
+1. Move Method — 한 객체의 데이터만 읽는 메서드를 그 객체로 이동한다
+2. Hide Delegate — 사용처의 getter 체이닝을 위임 메서드로 변경한다
+3. Split Phase — 결정 로직 안의 외부 조회(repository, 외부 서비스 호출)를 결정 전에 수행하고
+   조회 결과를 값(중간 데이터 구조)으로 만든다
+4. First Class Collection — aggregate 내부 컬렉션 전체에 대한 연산을 전용 클래스로 추출한다
+5. 결정 로직을 aggregate root로 이동하고(Tell, Don't Ask) root의 setter와 내부 getter를 제거한다
+
+순서 제약과 근거:
+- 3은 5보다 먼저 수행한다. 조회가 결정 로직 안에 있는 채로 이동하면 entity가 포트(port)를 호출한다
+- 4는 5보다 먼저 수행한다. root가 컬렉션 전체에 대한 연산을 위임할 대상이 필요하다
+- 1을 수행한 직후 5를 수행하지 않는다. 포트 호출을 포함한 메서드가 entity로 이동한다
+  (예: `Order.confirm(InventoryService, ...)`)
+
 A와 B는 출발 상태가 다르다(A: 테스트에 로직 집중, B: 기존 서비스 코드). 둘을 섞지 않는다.
 
 #### 코드 분석 — 리팩토링 후보 식별 (공통 절차 2단계)
@@ -85,6 +99,18 @@ A와 B는 출발 상태가 다르다(A: 테스트에 로직 집중, B: 기존 �
   - 해결: 중간 객체를 숨기고 위임 메서드 제공, 또는 로직 자체를 obj로 이동
   - Tell Don't Ask와의 관계: 둘 다 Feature Envy의 증상. 해결 방향 동일 — 로직을 데이터가 있는 곳으로 이동
 - Domain Service, Value Object, First Class Collection 추출 가능
+- **포트 호출 점검 (이동 전)** — 이동할 메서드가 포트(repository, 외부 서비스 interface)를
+  호출하면 이동 전에 Split Phase를 적용한다. 사용처(Application Service)가 조회하고
+  결과를 값으로 전달한다(예: `Set<RequiredStock>`). entity 메서드는 포트를 인자로 받지 않는다.
+  결정에 필요한 데이터를 결정 전에 모두 조회할 수 없으면(조회 대상이 결정 결과에 의존하거나
+  사전 조회 비용이 과다) 이동을 중단하고 `/segregate-functional-core`의 DDD Trilemma
+  (순수성·완전성·성능) 기준을 사용자에게 제시해 결정한다
+- **aggregate 경계 점검 (이동 후)** — 이동 대상이 aggregate root이면 다음을 확인한다:
+  - 사용처가 aggregate root의 메서드만 호출한다 (`order.getItems().coveredBy(...)`처럼
+    내부 entity·컬렉션을 가져와 호출하지 않는다)
+  - 내부 entity·컬렉션의 getter와 root의 setter가 남아 있지 않다. 테스트가 사용하는
+    getter·setter는 제거하지 않고 사용자에게 보고한다(테스트 수정 금지)
+  - Lombok 클래스 수준 `@Getter`는 내부 컬렉션의 getter를 생성한다. 필드 수준 `@Getter`로 변경한다
 - **Train Wreck 제거** — `a.getB().getC().doSomething()` 연쇄 호출(Law of Demeter 위반)을
   2단계로 해소한다: ① 연쇄 호출을 포함한 로직을 Extract Method → ② 추출한 메서드를
   연쇄의 시작 객체(`a` 또는 `B`)로 Move Method. Hide Delegate가 위임 메서드를 추가하는 것과
@@ -266,6 +292,8 @@ M5. 전제 조건이 모두 해결되면 원래 후보로 돌아가 다시 적�
 
 - Local Tidying 기법 수행 (Guard Clauses, Reorder 등은 tdd-tidy 전담)
 - Split Phase 적용 시 중간 데이터 구조 없이 단계만 분리 (단계 간 결합 유발)
+- Domain Logic 이동의 결과 entity 메서드가 포트(repository, 외부 서비스 interface)를 인자로 받거나 호출함
+- aggregate root로 이동한 뒤 사용처가 내부 entity·컬렉션의 getter 또는 root의 setter를 계속 호출함
 - Push Down → Delegate 절차에서 상속을 제거하지 않고 종료 (임시 상속이 영구화됨)
 - Pull Up 시 IDE 중복 치환에 "Replace"를 선택해 서브클래스 본문이 superclass 호출로 바뀐 채 중복 확인을 건너뜀
 - 시그니처·파라미터 순서 변경을 한 커밋에 Expand와 Contract를 함께 넣어 수행 (절차는 `../../references/parallel-change.md`)

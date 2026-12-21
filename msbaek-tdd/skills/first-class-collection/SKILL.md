@@ -45,7 +45,14 @@ First Class Collection 리팩토링 단계:
    - 필터링 로직을 의미 있는 메서드명으로 추출
    - 집계/계산 로직을 메서드로 캡슐화
 
-4. **Value Object 연계**
+4. **aggregate 내부 컬렉션의 가시성**
+   - aggregate 내부 컬렉션의 First Class Collection은 aggregate root만 사용한다
+   - 클래스를 package-private으로 선언하고 root와 같은 패키지에 둔다
+   - root는 이 클래스의 getter를 제공하지 않는다. 사용처는 root의 메서드를 호출하고
+     root가 First Class Collection에 위임한다
+   - Lombok 클래스 수준 `@Getter`는 이 필드의 getter를 생성한다. 필드 수준 `@Getter`로 변경한다
+
+5. **Value Object 연계**
    - 컬렉션 요소가 primitive인 경우 Value Object 적용 고려
    - /discover-value-object와 연계
 
@@ -234,6 +241,7 @@ First Class Collection을 적용해야 하는 경우:
 3. 방어적 복사 구현
 4. 관련 로직을 메서드로 이동
 5. 원본 클래스를 First Class Collection에 위임
+6. 컬렉션이 aggregate 내부이면 클래스를 package-private으로 선언하고 root의 getter 노출 여부를 확인
 
 **커밋 메시지 형식**:
 ```
@@ -253,3 +261,4 @@ refactor: extract first class collection [클래스명] from [원본클래스명
 - 컬렉션 관련 로직이 1~2개뿐인데 적용 (불필요한 복잡도)
 - 방어적 복사 없이 원본 컬렉션 노출 (불변성 파괴)
 - 단순 getter/setter만 제공 (캡슐화 의미 없음)
+- aggregate 내부 컬렉션의 First Class Collection을 root의 getter로 노출 (사용처가 `root.getItems().xxx()`로 호출)
