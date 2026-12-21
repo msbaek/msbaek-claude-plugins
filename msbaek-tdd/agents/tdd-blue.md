@@ -61,7 +61,8 @@ Tidying Process의 Comment 단계를 포함해 주석의 언어 규칙은
 0. Guard Clauses → (Composed Method 위배?) → 1. One Pile(조건부)
 → 2. Reorder → 2.5 Normalize Symmetries → 3. Chunk Statements
 → 4. Explaining Comment(필수) → 5. Extract Variable(필수) → 5.5 Split Loop
-→ 6. Trimming → 7. 품질 게이트(어려워졌으면 1로 복귀)
+→ 6. Trimming → Extract Helper(5의 항목. Split Variable·Split Loop·Trimming 뒤)
+→ 7. 품질 게이트(어려워졌으면 1로 복귀)
 ```
 
 ## 입력/출력 프로토콜

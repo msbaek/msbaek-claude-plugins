@@ -29,10 +29,13 @@ Tidying의 목표는 **Composed Method Pattern** — 메서드 내 모든 작업
       4. Explaining Comment ← 필수1       │
            ▼                              │
       5. Extract Variable ← 필수2         │
+         (Explaining Constants, Split Variable 포함)
            ▼                              │
       5.5 Split Loop                      │
-           │                              │
-           ├→ 6. Trimming                 │
+           ▼                              │
+      6. Trimming                         │
+           ▼                              │
+      Extract Helper (5절 항목 — Split Variable·Split Loop·Trimming 뒤)
            ▼                              │
       7. 이해하기 어려워졌나?              │
            ├─ Yes ────────────────────────┘
@@ -305,6 +308,7 @@ if (item.getProduct().isOnSale() && !isVipCustomer) {
 
 > 복잡한 조건식이나 계산식에 의도를 드러내는 이름을 붙인다.
 > 같은 클래스 내부로의 Extract Method(사설 메서드 추출)는 이 단계 이후 허용된다.
+> 수행 시점은 아래 Extract Helper 항목의 "수행 시점"을 따른다.
 > 다른 클래스로 옮기는 이동(Domain Logic 이동)은 system-wide-refactoring 스킬에서 수행한다.
 
 ```java
@@ -356,9 +360,45 @@ final double area = height * width;
 System.out.println(area);
 ```
 
+  **조건부 재대입 형태**: 기본값을 대입한 뒤 if로 재대입하는 변수도 분리 대상이다.
+  조건식 또는 삼항 연산자를 사용해 한 번의 초기화로 변경한다. 이 변경은 "기본값 + if"
+  형태와 "if-else" 형태의 혼재(2.5 Normalize Symmetries 대상)도 함께 제거한다.
+  누적 변수(`itemsAmount += ...`)는 분리 대상이 아니다.
+
+```java
+// Before: 기본값 대입 뒤 조건부 재대입("기본값 + if"와 "if-else"가 혼재)
+boolean isVipCustomer = false;
+if (customer.orderHistory().size() > VIP_PAST_ORDERS_THRESHOLD) {
+    isVipCustomer = true;
+}
+int discountRate = 0;
+if (isVipCustomer) {
+    discountRate = VIP_DISCOUNT_RATE;
+}
+long shippingCost;
+if (qualifiesForFreeShipping) {
+    shippingCost = 0;
+} else {
+    shippingCost = SHIPPING_COST;
+}
+
+// After: 한 번의 초기화
+final boolean isVipCustomer = customer.orderHistory().size() > VIP_PAST_ORDERS_THRESHOLD;
+final int discountRate = isVipCustomer ? VIP_DISCOUNT_RATE : 0;
+final long shippingCost = qualifiesForFreeShipping ? 0 : SHIPPING_COST;
+```
+
 - **Extract Helper(같은 클래스 내 Extract Method)**: 메서드 내 코드 블록이 명확한 목적을
   갖고 나머지 코드와 상호작용이 제한적이면 private 메서드로 추출한다. 이름은 **어떻게**가
-  아니라 **의도**를 드러낸다. 특수 사례 두 가지와 경계 규정:
+  아니라 **의도**를 드러낸다. 수행 시점, 특수 사례 두 가지, 경계 규정:
+  - **수행 시점**: 문단을 헬퍼로 추출하는 작업은 Split Variable, 5.5 Split Loop,
+    6. Trimming 뒤에 수행한다. 근거는 두 가지다.
+    - 변수가 재대입되지 않고 루프가 한 가지 일만 하면 추출한 메서드는 값 하나를 반환한다.
+      재대입 변수나 두 가지 일을 하는 루프가 남아 있으면 추출한 메서드가 여러 값을 변경한다.
+    - 사용하지 않는 코드를 포함한 채 추출하면 그 코드가 추출된 메서드의 인자를 늘린다.
+      예: 항상 참인 `validItems.size() > 0`이 조건식에 남아 있으면 `shippingCostOf`가
+      `validItems`를 인자로 받는다.
+    - 아래 "변경 준비 추출"은 이 순서 규정의 대상이 아니다(동작 변경 직전에 수행한다).
   - **변경 준비 추출**: 큰 메서드에서 몇 줄만 변경해야 하면 그 줄들을 헬퍼로 먼저 추출하고,
     헬퍼를 변경한다(추출된 메서드는 TDD 가능). 동작이 확인되면 inline해도 되지만 대개
     헬퍼를 유지하게 된다.
