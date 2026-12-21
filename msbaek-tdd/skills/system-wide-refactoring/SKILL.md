@@ -11,7 +11,7 @@ argument-hint: "[commit-ref]"
 ## GOAL
 
 - **성공 = 사용자가 확인한 리팩토링이 기법별 커밋으로 완료됨**
-- Extract Method / Extract Delegate / Domain Logic 이동 / SoC(Split Phase, Split by Abstraction Layer, Split by Unrelated Complexity) / 상속 계층(Pull Up Method, Push Down → Delegate) / 유사 기능 통합(Programming by Difference) 후보가 식별됨
+- Extract Method / Extract Delegate / Domain Logic 이동 / Use case 이름 변경(명사형 Service) / SoC(Split Phase, Split by Abstraction Layer, Split by Unrelated Complexity) / 상속 계층(Pull Up Method, Push Down → Delegate) / 유사 기능 통합(Programming by Difference) 후보가 식별됨
 - 사용자와 질의응답으로 방향이 확정됨
 - 모든 테스트 통과
 
@@ -119,6 +119,19 @@ A와 B는 출발 상태가 다르다(A: 테스트에 로직 집중, B: 기존 �
   위임 객체를 직접 다루는 편이 자연스러우면 위임 메서드를 제거하고 위임 객체를 노출한다.
   Hide Delegate와 Remove Middle Man은 같은 축의 양 끝이며, 위임 메서드 수를 기준으로 판단한다
 
+**Use case 이름 변경 후보** (Rename Class — 명사형 Service):
+- 징후: Application Service의 이름이 entity 이름 + `Service`다 (`OrderService`, `CustomerService`).
+  명사형 이름은 그 entity에 관련된 모든 use case를 한 클래스에 누적시킨다
+- public 메서드가 use case 하나이면: 클래스를 use case 동사 이름으로, 메서드를 그 동사로
+  Rename한다 (`OrderService.processOrder()` → `PlaceOrder.place()`)
+- public 메서드가 use case 여러 개이면: use case별로 Extract Class한 뒤 각 클래스에
+  동사 이름을 부여한다 (`PlaceOrder`, `CancelOrder`). 분리할 use case 목록을 사용자에게 먼저 확인한다
+- 대상 파일에 이 징후가 있으면 다른 후보와 함께 항상 제시한다. 적용 여부는 사용자가 결정한다
+- 프로젝트에 `Service` 접미사 규약이 있으면 접미사를 유지한 이름을 제안한다 (`PlaceOrderService`)
+- IDE Rename을 사용한다. 테스트 클래스 이름과 테스트의 참조는 Rename이 함께 변경하며,
+  이는 테스트 수정 금지의 대상이 아니다(검증 내용은 변경하지 않는다)
+- 이름 규칙의 정본은 `/naming-process`의 Naming Smells 8번이다
+
 **Split by Abstraction Layer 후보**:
 - High-level 비즈니스 로직과 Low-level 인프라 코드(DB, I/O)가 한 메서드에 혼재
 - App 계층과 Domain 계층이 분리되지 않은 경우
@@ -171,6 +184,19 @@ A와 B는 출발 상태가 다르다(A: 테스트에 로직 집중, B: 기존 �
 **제안 변경**:
 - calculateDiscount() 메서드 추출 (라인 23-35)
 - validateInventory() 메서드 추출 (라인 37-42)
+
+**적용할까요?** (yes / no / 수정 요청)
+```
+
+```
+## 리팩토링 후보 N: Use case 이름 변경 (Rename Class)
+
+**파일**: OrderService.java
+**대상**: OrderService 클래스 — public 메서드는 processOrder() 하나
+
+**제안 변경**:
+1. OrderService → PlaceOrder (Rename Class, OrderServiceTest → PlaceOrderTest 포함)
+2. processOrder() → place() (Rename Method)
 
 **적용할까요?** (yes / no / 수정 요청)
 ```
@@ -261,6 +287,7 @@ M5. 전제 조건이 모두 해결되면 원래 후보로 돌아가 다시 적�
 - `refactor: pull up [메서드명] to [상위클래스명]`
 - `refactor: push down [설명] to [하위클래스명] and delegate`
 - `refactor: remove middle man [메서드명] in [클래스명]`
+- `refactor: rename [기존 클래스명] to [use case 동사 이름]`
 - `refactor: extract common part of [기능A]/[기능B] into [템플릿 메서드명]`
 
 #### 결과 보고

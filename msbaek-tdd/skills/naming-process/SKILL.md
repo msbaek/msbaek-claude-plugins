@@ -164,7 +164,7 @@ class OrderProcessor { ... }
 class StringUtils { ... }
 
 // Good
-class OrderService { ... }  // 또는 구체적 역할명
+class PlaceOrder { ... }  // use case 동사 이름 (smell 8 참조) 또는 구체적 역할명
 class TextFormatter { ... }
 ```
 
@@ -215,12 +215,32 @@ class MemberRegistration { ... }
 class MemberPointsCalculator { ... }
 ```
 
+### 8. 명사형 Service (Entity 이름 + Service)
+Application Service의 이름이 entity 이름(명사)이면 그 entity에 관련된 모든 use case가 한 클래스에 누적된다.
+클래스 이름은 use case를 나타내는 동사로 시작하고, public 메서드 이름은 그 동사다.
+```java
+// Bad: 명사형 — Order 관련 use case가 계속 누적된다
+class OrderService {
+    OrderProcessResult processOrder(Order order, Customer customer) { ... }
+}
+
+// Good: use case 동사 이름 — 클래스 하나가 use case 하나를 담당한다
+class PlaceOrder {
+    OrderProcessResult place(Order order, Customer customer) { ... }
+}
+```
+- public 메서드가 use case 하나이면 Rename Class + Rename Method를 적용한다
+- public 메서드가 use case 여러 개이면 이름 변경만으로 해결되지 않는다. `/system-wide-refactoring`의
+  "Use case 이름 변경 후보"에 따라 use case별 클래스로 분리한다
+- 프로젝트에 `Service` 접미사 규약이 있으면 접미사를 유지한다(`PlaceOrderService`)
+
 ## 적용 기준
 
 ### 적용 대상
 - 단일 문자 변수명 (위 "한 글자 이름 허용 기준" 표의 허용 케이스 제외)
 - 타입 반복 이름
 - -er/-Utils 클래스
+- 명사형 Service (`OrderService` — entity 이름 + Service)
 - 불용어 포함 이름
 - 축약어 사용
 - 중요 정보 생략 이름 (`process`, `handle`, `execute`)
@@ -253,6 +273,7 @@ class MemberPointsCalculator { ... }
   - 축약어 (qty, nm, addr)
   - 중요 정보 생략 (process, handle, execute)
   - Junk Drawer 클래스 (계속 커지는 XxxService)
+  - 명사형 Service (entity 이름 + Service → use case 동사 이름)
   - 한 개념 여러 단어 (fetch/retrieve/get 혼재)
 - 6단계 네이밍 프로세스로 현재 단계 평가
 - 제안 이름 검증 체크리스트: 의도(why)가 드러나는가 / 발음·검색 가능한가 / 오해 소지가 없는가 / 품사가 올바른가 / scope에 맞는 길이인가 / 인코딩·접두사가 없는가 / 도메인 용어를 사용했는가
