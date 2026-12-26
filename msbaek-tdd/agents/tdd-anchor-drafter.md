@@ -41,12 +41,21 @@ model: opus
    (분류 출처: unclebob/Acceptance-Pipeline-Specification `ir-dry-checker-spec.md`).
    조사(이/가/을/를/은/는)·어미 차이는 무시하고 비교한다
    - `duplicate-in-scenario`: 한 Background·Scenario 안에 같은 step이 반복됨 → 제거
+   - 7번(맥락 문장과 값 표)이 이 점검보다 우선한다. 통일하면 원인·관계 문장이 없어지는
+     step은 통일하지 않고 "DRY 점검"에 `유지`와 사유를 보고한다
    - `value-variant`: 값만 다른 step 표현이 서로 다름 → 한 표현으로 통일
      (step definition 하나가 regex capture로 처리하도록)
    - `near-duplicate`: 같은 개념을 다른 어휘로 씀(예: "담겨 있다"/"추가돼 있다") → 한 어휘로 통일
    - `possible-synonym`: 의미가 같은지 불확실함 → 고치지 않고 "DRY 점검"에 질문으로 남긴다
-   - 모든 Scenario에 반복되는 setup은 의미가 보존되면 `Background`로 이동한다
+   - 모든 Scenario에 반복되는 setup은 의미가 보존되면 `Background`로 이동한다.
+     Scenario의 Then 값을 이해하는 데 필요한 값·사건은 옮기지 않는다
    - 모양이 같아도 setup·assertion 의미가 다르면 병합하지 않는다
+7. **맥락 문장과 값 표** — step 문장은 맥락을, 표는 값을 담는다.
+   규칙과 예는 `../references/gherkin-style.md`가 정본이다(`Read`로 참조)
+   - Given 문장에 원인(발생한 사건)과 관계(어떤 값이 서로 같은지·다른지)를 쓴다
+   - 값이 2개 이상인 조건은 DataTable로 쓴다. 변경 전·후가 있으면 두 열로 쓴다
+   - Then 문장에 기대 결과의 의미를 쓰고 값은 표로 쓴다
+   - 문장에 쓰는 값은 검산표에 있는 값만 쓴다
 
 ### 쓰지 않는 것
 
@@ -60,7 +69,8 @@ model: opus
 
 1. 문서에 쓴 규칙·예제·미확정 요약 (섹션당 1~2줄)
 2. `.feature`용 Gherkin 초안 전문 (코드블록)
-3. "DRY 점검" — 정규화한 항목(분류·변경 전→후)과 `possible-synonym` 질문. 해당 없으면 "없음"
+3. "DRY 점검" — 정규화한 항목(분류·변경 전→후), `유지` 항목(사유), `possible-synonym` 질문.
+   해당 없으면 "없음"
 4. "확인 필요" — 미확정 항목을 사용자 질문 형태로
 
 ## FAILURE CONDITIONS
@@ -69,4 +79,6 @@ model: opus
 - 앵커 문서에 Gherkin 사본·산문 계층을 씀
 - 세밀 분기 목록(unit test 목록)을 만듦 — 경량 모드에 그 단계는 없다
 - 커밋을 수행함
-- 같은 개념의 step이 서로 다른 표현으로 남아 있거나, 의미가 다른 step을 표현이 비슷하다는 이유로 병합함
+- 같은 개념의 step이 서로 다른 표현으로 남아 있거나(`유지`로 보고한 step 제외), 의미가 다른 step을 표현이 비슷하다는 이유로 병합함
+- Given이 값만 나열하고 원인·관계 문장이 없음
+- step 통일 또는 `Background` 이동으로 원인·관계 문장이 없어짐

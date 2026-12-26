@@ -134,6 +134,7 @@ TDD 프로젝트의 진입점입니다. 템플릿 문서와 테스트 클래스�
 **기본 플로우 (경량):**
 1. **`tdd-anchor-drafter` 에이전트 1회 호출** — 규칙·예제 검산표·미확정을 채우고
    Gherkin DRY 자가 점검(중복·값 변형·유사 표현 정규화)을 거친 `.feature`용 Gherkin 초안을 반환
+   (Given 문장에 원인·관계, 값은 표 — `msbaek-tdd/references/gherkin-style.md`. 이 규칙이 step 재사용보다 우선)
 2. **사용자 리뷰 1회** — 앵커 내용 + Gherkin 초안 + DRY 점검 결과 + 미확정 질문을 한 번에 제시
 3. (web-app) **E-1 인수 테스트 셋업** — `/cucumber-acceptance` 호출, 승인된
    Gherkin이 `.feature`가 됨 (미구현 시나리오 `@pending`)
@@ -555,7 +556,7 @@ Web App 단계 E-2: Walking Skeleton
 | **tdd-red** | 실패하는 테스트 작성 | TDD 1법칙: "Write NO production code except to pass a failing test" |
 | **tdd-green** | 최소 구현으로 테스트 통과 | TPP (Transformation Priority Premise), Make-it-Work 전략 (Obvious / Fake it / Triangulation) |
 | **tdd-blue** | Composed Method 지향 리팩토링 | Tidying Process: Guard Clauses → One Pile → Reorder → Normalize Symmetries → Chunk → Comment → Extract Variable → Split Loop → Trimming |
-| **tdd-anchor-drafter** | Plan 기본 플로우 — 앵커(규칙+예제 검산표+미확정) + Gherkin 초안 1회 작성 | 산문 계층·Gherkin 사본 금지, Gherkin DRY 자가 점검, 배움 반영은 `references/anchor-update.md` (앵커 100줄 이하 목표는 `/tdd-plan` GOAL) |
+| **tdd-anchor-drafter** | Plan 기본 플로우 — 앵커(규칙+예제 검산표+미확정) + Gherkin 초안 1회 작성 | 산문 계층·Gherkin 사본 금지, Gherkin DRY 자가 점검, 맥락 문장과 값 표(`references/gherkin-style.md`), 배움 반영은 `references/anchor-update.md` (앵커 100줄 이하 목표는 `/tdd-plan` GOAL) |
 | **tdd-domain-modeler** (--full 전용) | Plan 단계 1 초안 — 도메인 규칙(0층) + User Story | 검산 전개 = 숫자의 정본, So that이 비면 작업 지시 |
 | **tdd-example-designer** (--full 전용) | Plan 단계 2 초안 — Gherkin 핵심 예시 | 경계 조건 5종 스캔(특히 집계 경계), Specification by Example |
 | **tdd-test-list** (--full 전용) | Plan 단계 3 초안 — Unit Test 목록 | Gherkin과 두 계층 중복 금지, Degenerate→General 도출 절차 |

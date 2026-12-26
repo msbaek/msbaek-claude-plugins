@@ -123,6 +123,24 @@ public class DdpSteps {
 - **`@pending` 단위는 Scenario다.** 한 표의 행은 같은 규칙의 핵심 예시이므로 한 사이클에서 함께 green으로 만든다. 행을 사이클별로 나눠야 할 만큼 표가 크면 규칙이 둘 이상 섞인 것이므로 Scenario를 분리한다.
 - **컬럼명은 앵커 문서 검산표의 용어와 일치시킨다.** 문서와 `.feature`의 대조가 컬럼 단위로 가능해진다.
 
+### 관계 문장 step — step definition이 관계를 assert한다
+
+Given의 관계 문장(예: "발행 주체별 금액의 합은 남은 금액과 같다")은 설명 전용 문장이 아니다.
+문체 규칙의 정본은 `${CLAUDE_PLUGIN_ROOT}/references/gherkin-style.md`다.
+
+- 관계 문장의 step definition은 표의 값으로 setup을 수행하고, 문장이 서술한 관계를 assert한다.
+- 문장에 캡처한 값은 모두 setup 또는 assert에 사용한다. 사용하지 않는 값은 `gherkin-mutate`에서 생존 변이로 보고된다.
+- 관계 assert가 실패하면 `.feature`의 값이 서로 어긋난 것이다. SUT를 고치지 않고 `.feature`와 앵커 검산표를 대조한다.
+
+```java
+@Given("^발행 주체별 금액의 합은 남은 금액과 같다$")
+public void 발행_주체별_금액(final List<IssuerRow> rows) {
+    // The sentence states a relation; assert it before using the rows as setup
+    assertThat(sum(rows, IssuerRow::afterCancel)).isEqualByComparingTo(remainingAmount);
+    driver.givenIssuerAmounts(rows);
+}
+```
+
 ### 타입 경계 — 도메인 타입 ≠ DTO 타입
 
 도메인 모델은 계산의 정확성이 요구하는 타입을 쓴다(금액이면 `BigDecimal`). **DTO는 그

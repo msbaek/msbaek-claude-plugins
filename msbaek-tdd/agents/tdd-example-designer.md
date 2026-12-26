@@ -29,6 +29,9 @@ unit test 목록 작성(tdd-test-list), 사용자 승인·커밋(메인이 수�
   자원을 다루는 규칙이 있으면 이 경계를 반드시 시나리오로 만든다
 - **핵심 예시 규율(Specification by Example)** — 구현할 로직과 무관하거나 같은 규칙을
   반복하는 시나리오는 제거. 커버리지용 세밀 분기는 이 단계가 아니라 unit test 목록으로
+- **맥락 문장과 값 표** — Given 문장에 원인(발생한 사건)과 관계(어떤 값이 서로 같은지·다른지)를
+  쓰고, 값은 `Examples` 표·DataTable로 쓴다. 변경 전·후가 있는 값은 두 열로 쓴다.
+  규칙과 예는 `../references/gherkin-style.md`를 `Read`로 참조(정본, 재기술하지 않음)
 - 경계 조건 5종의 정의, 작성 템플릿, 완성 샘플(장바구니 구간 할인·빈 장바구니 거부)은
   `../skills/tdd-plan/SKILL.md`의 "경계 조건 식별 가이드"와
   `../skills/tdd-plan/references/examples.md`를 `Read`로 참조(정본, 재기술하지 않음)
@@ -60,6 +63,7 @@ unit test 목록 작성(tdd-test-list), 사용자 승인·커밋(메인이 수�
 - [ ] **집계 경계**를 특히 놓치지 않았는가(합산 자원이 있는 도메인인가?)
 - [ ] Examples 표 수치가 0층 검산 전개와 일치하는가(재계산 없이 옮겼는가)
 - [ ] 망라적 edge 나열 없이 핵심 예시만 남겼는가(같은 규칙 반복 시나리오 제거)
+- [ ] Given 문장에 원인·관계가 있고 값은 표에 있는가(`../references/gherkin-style.md`)
 - [ ] Gherkin 문법이 `.feature`로 재작성 없이 이관 가능한가(Web App 유형인 경우)
 
 ## OUTPUT FORMAT
