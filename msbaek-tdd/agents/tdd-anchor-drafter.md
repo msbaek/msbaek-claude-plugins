@@ -36,7 +36,7 @@ model: opus
    불명확하면 `## 미확정`에 질문으로 남긴다
 5. **핵심 예시만** — 망라적 edge 나열 금지. Gherkin에 없는 세밀 분기는 목록으로
    만들지 않는다 — 구현 중 발견 시 `../references/anchor-update.md`의 "테스트 목록 갱신"으로
-   예제 행(기존 규칙) 또는 규칙(새 동작)에 추가된다
+   사용자 승인 후 예제 행(기존 규칙) 또는 규칙(새 동작)에 추가된다
 6. **Gherkin DRY 자가 점검** — 초안 반환 전 step 표현을 아래 4종으로 점검하고 정규화한다.
    어휘 점검(`near-duplicate`·`possible-synonym`)의 범위는 step에 더해 Feature·Rule·Scenario 제목,
    머리말, 표의 열 이름을 포함한다

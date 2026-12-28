@@ -124,7 +124,8 @@ TDD 프로젝트의 진입점입니다. 템플릿 문서와 테스트 클래스�
 **Spec Anchored 원칙**: 앵커는 한 번 쓰고 끝나는 문서가 아니라 구현 내내 살아
 있는 문서입니다. 구현 중 규칙·예제와 어긋나는 배움을 발견하면 코드부터 고치지
 않고 앵커를 먼저 갱신한 뒤, 앵커 갱신과 코드 변경을 같은 커밋에 담습니다 —
-규칙이 바뀌는 배움만 사용자에게 질문하고 나머지는 배움 로그에 자율 기록합니다.
+spec 내용(규칙·예제 행·`.feature` 시나리오)의 추가·변경·삭제는 발생 시점에 중단해 사용자 승인을
+받습니다(기어·자율 모드와 무관). spec 수정이 발생하지 않는 구현 선택은 승인을 요청하지 않습니다.
 정본은 `msbaek-tdd/references/anchor-update.md`.
 
 ```
@@ -236,7 +237,7 @@ Blue (Composed Method 지향 Local Tidying)
 - **Phase B (자율)**: 합의 후 그 feature의 모든 test에 대해 전체 Red→전체 Green→전체 Blue 3-phase로 피드백 없이 끝까지 진행하고, feature(use case) 전체를 reviewable-commits 표준(Why-body)을 갖춘 **phase별 커밋(최대 3개: `test:`/`feat:`/`refactor:`)**으로 남김
 - **WIP = 1**: 한 번에 하나의 feature만. 남은 feature는 이어서 호출하거나 다른 세션에서.
 
-> `/tdd-rgb`는 기어가 정한 검토 지점에서 피드백을 받지만, `/tdd-feature`는 plan 합의 후 feature를 끝까지 자율 진행합니다.
+> `/tdd-rgb`는 기어가 정한 검토 지점에서 피드백을 받지만, `/tdd-feature`는 plan 합의 후 feature를 끝까지 자율 진행합니다(spec 변경 승인만 예외).
 
 **기어 위치**: `/tdd-feature`는 `--gear`를 받지 않습니다 — Phase B 자율 진행이 곧 **feature 범위의 high 기어**이기 때문입니다. 따라서 high의 안전장치를 동일하게 적용합니다: 시작 전 폭발 반경 점검, 시작 커밋 해시 기록, 완료 보고 전 적대적 리뷰. low·mid 검토 밀도가 필요하면 `/tdd-feature` 대신 `/tdd-rgb --gear=low|mid`를 사용하세요.
 
