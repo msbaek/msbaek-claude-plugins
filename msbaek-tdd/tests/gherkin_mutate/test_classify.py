@@ -108,5 +108,21 @@ class ClassifyTest(unittest.TestCase):
             self.assertIn("-Dtest=RunCucumberTest", cmd)
 
 
+class ClassifyRunsTest(unittest.TestCase):
+    XML = (
+        '<testsuite><testcase name="ok"/><testcase name="bad"><failure/></testcase>'
+        '<testcase name="broken"><error/></testcase></testsuite>'
+    )
+
+    def test_killed_when_any_scenario_fails(self):
+        self.assertEqual(gm.classify_runs(self.XML, ["ok", "broken", "bad"], False), "killed")
+
+    def test_error_when_no_failure_but_any_error(self):
+        self.assertEqual(gm.classify_runs(self.XML, ["ok", "broken"], False), "error")
+
+    def test_survived_when_every_scenario_passes(self):
+        self.assertEqual(gm.classify_runs(self.XML, ["ok"], False), "survived")
+
+
 if __name__ == "__main__":
     unittest.main()

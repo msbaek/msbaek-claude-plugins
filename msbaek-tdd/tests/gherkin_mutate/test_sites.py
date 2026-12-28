@@ -109,6 +109,34 @@ class ExtractSitesTest(unittest.TestCase):
         self.assertIn("500", [s.original for s in gm.extract_sites("f.feature", text)])
 
 
+    def test_background_site_targets_every_runnable_scenario(self):
+        text = (
+            "Feature: f\n  Background:\n    Given 값 5\n  Scenario: a\n    Then 값 7\n"
+            "  @pending\n  Scenario: p\n    Then 값 8\n  Scenario: b\n    Then 결과\n"
+        )
+        found = gm.extract_sites("f.feature", text)
+        self.assertEqual([(s.original, s.runs) for s in found],
+                         [("5", (("a", 4), ("b", 9))), ("7", (("a", 4),))])
+
+    def test_rule_background_targets_only_scenarios_of_its_rule(self):
+        text = (
+            "Feature: f\n  Background:\n    Given 값 1\n"
+            "  Rule: r1\n    Background:\n      Given 값 2\n    Scenario: a\n      Then 결과\n"
+            "  Rule: r2\n    Scenario: b\n      Then 결과\n"
+        )
+        found = gm.extract_sites("f.feature", text)
+        self.assertEqual([(s.original, s.runs) for s in found],
+                         [("1", (("a", 7), ("b", 10))), ("2", (("a", 7),))])
+
+    def test_background_without_runnable_scenario_has_no_sites(self):
+        text = "Feature: f\n  Background:\n    Given 값 5\n  @pending\n  Scenario: p\n    Then 값 8\n"
+        self.assertEqual(gm.extract_sites("f.feature", text), [])
+
+    def test_baseline_scenarios_include_background_targets_once(self):
+        text = "Feature: f\n  Background:\n    Given 값 5\n  Scenario: a\n    Then 값 7\n  Scenario: b\n    Then 결과\n"
+        found = gm._unique_scenarios(gm.extract_sites("f.feature", text))
+        self.assertEqual([(s.scenario, s.run_line) for s in found], [("a", 4), ("b", 6)])
+
 
 if __name__ == "__main__":
     unittest.main()

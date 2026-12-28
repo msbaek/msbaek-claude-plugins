@@ -77,6 +77,21 @@ class GherkinMutateE2ETest(unittest.TestCase):
         self.assertEqual(run_cli(["--project", str(proj)]), 2)
         self.assertFalse((proj / "build/gherkin-mutation/report.json").exists())
 
+    def test_background_value_is_killed_by_any_scenario_that_uses_it(self):
+        proj = copy_fixture_to_tmp()
+        feature = proj / "src" / "test" / "resources" / "sample" / "price.feature"
+        # The first scenario overrides the Background values; only the second one uses them.
+        feature.write_text(
+            "Feature: 가격 계산\n\n  Background:\n    Given 단가 1,000엔인 상품 3건이 담겨 있다\n\n"
+            "  Scenario: 배경 값을 덮어쓴다\n    Given 단가 500엔인 상품 2건이 담겨 있다\n    Then 합계는 1,000엔이다\n\n"
+            "  Scenario: 배경 값을 사용한다\n    Then 합계는 3,000엔이다\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(run_cli(["--project", str(proj)]), 0)
+        report = json.loads((proj / "build/gherkin-mutation/report.json").read_text(encoding="utf-8"))
+        self.assertEqual([(r["line"], r["original"]) for r in report[:2]], [(4, "1,000"), (4, "3")])
+        self.assertEqual({r["status"] for r in report}, {"killed"})
+
 
 if __name__ == "__main__":
     unittest.main()

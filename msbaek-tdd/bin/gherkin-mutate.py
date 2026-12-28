@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 INCLUDE_ENGINES_RE = re.compile(r'@IncludeEngines\(\s*"cucumber"\s*\)')
@@ -175,6 +175,12 @@ class Site:
     original: str
     scenario: str
     run_line: int
+    targets: tuple = ()  # Background sites only: ((scenario, run_line), ...) that execute the step
+
+    @property
+    def runs(self) -> tuple:
+        """Return the (scenario, run_line) pairs that verify this site."""
+        return self.targets or ((self.scenario, self.run_line),)
 
 
 def extract_sites(rel_path: str, text: str) -> list:
@@ -187,8 +193,14 @@ def extract_sites(rel_path: str, text: str) -> list:
 
     Free-form text between a heading (Feature, Rule, Background, Scenario) and
     its first step is a description. It is never executed, so it has no sites.
+
+    A Background is not a scenario of its own: its sites target every runnable
+    scenario in the same scope (the whole Feature, or the enclosing Rule).
     """
     sites = []
+    rule_index = 0  # 0 = directly under Feature; incremented at each Rule
+    background_scopes = {}  # Background line -> rule_index
+    runnable = []  # (rule_index, scenario, run_line) of scenarios that are not skipped
     scenario = ""
     run_line = 0
     skip_scenario = False
@@ -208,13 +220,16 @@ def extract_sites(rel_path: str, text: str) -> list:
             continue
 
         if stripped.startswith(("Feature:", "Rule:")):
+            if stripped.startswith("Rule:"):
+                rule_index += 1
             in_description = True
             table_mode = None
             continue
 
         if stripped.startswith("Background:"):
-            scenario = ""
+            scenario = "Background"
             run_line = line_no
+            background_scopes[line_no] = rule_index
             skip_scenario = False
             in_description = True
             table_mode = None
@@ -224,6 +239,8 @@ def extract_sites(rel_path: str, text: str) -> list:
             scenario = stripped[len("Scenario Outline:"):].strip()
             run_line = line_no
             skip_scenario = pending_tag_seen
+            if not skip_scenario:
+                runnable.append((rule_index, scenario, run_line))
             pending_tag_seen = False
             in_description = True
             table_mode = None
@@ -233,6 +250,8 @@ def extract_sites(rel_path: str, text: str) -> list:
             scenario = stripped[len("Scenario:"):].strip()
             run_line = line_no
             skip_scenario = pending_tag_seen
+            if not skip_scenario:
+                runnable.append((rule_index, scenario, run_line))
             pending_tag_seen = False
             in_description = True
             table_mode = None
@@ -273,7 +292,21 @@ def extract_sites(rel_path: str, text: str) -> list:
         sites.extend(_step_literal_sites(raw_line, rel_path, line_no, run_line, scenario))
         table_mode = "step_pending_header"
 
-    return sites
+    return _resolve_background_targets(sites, background_scopes, runnable)
+
+
+def _resolve_background_targets(sites: list, background_scopes: dict, runnable: list) -> list:
+    """Attach the scenarios that execute each Background site; drop sites no scenario executes."""
+    resolved = []
+    for site in sites:
+        if site.run_line not in background_scopes:
+            resolved.append(site)
+            continue
+        scope = background_scopes[site.run_line]
+        targets = tuple((name, line) for rule, name, line in runnable if scope in (0, rule))
+        if targets:
+            resolved.append(replace(site, targets=targets))
+    return resolved
 
 
 def _row_cells(raw_line: str):
@@ -556,6 +589,15 @@ def classify(xml_text, scenario: str, timed_out: bool) -> str:
     return "survived"
 
 
+def classify_runs(xml_text, scenarios: list, timed_out: bool) -> str:
+    """Classify a run covering several scenarios: one failing scenario is enough to kill the mutant."""
+    statuses = {classify(xml_text, scenario, timed_out) for scenario in scenarios}
+    for status in ("killed", "error"):
+        if status in statuses:
+            return status
+    return "survived"
+
+
 # Build-output directories that must never be scanned as mutation sources:
 # "build/gherkin-mutation/**" holds mutant copies from earlier runs, and
 # "target/**" holds Maven's copied/compiled resources.
@@ -600,15 +642,16 @@ def _extract_all_sites(project: Path, feature_rels: list) -> list:
 
 
 def _unique_scenarios(sites: list) -> list:
-    """Return the first Site seen for each distinct (feature, run_line) scenario."""
+    """Return one Site per distinct (feature, run_line) scenario, in first-seen order."""
     seen = set()
     scenarios = []
     for site in sites:
-        key = (site.feature, site.run_line)
-        if key in seen:
-            continue
-        seen.add(key)
-        scenarios.append(site)
+        for name, line in site.runs:
+            key = (site.feature, line)
+            if key in seen:
+                continue
+            seen.add(key)
+            scenarios.append(replace(site, scenario=name, run_line=line, targets=()))
     return scenarios
 
 
@@ -660,11 +703,11 @@ def _run_mutants(build: str, project: Path, runner: str, timeout: int, mutants: 
         mutated_text = apply_mutant(text, m)
         copy_path = write_copy(project, m, mutated_text)
         rel_copy = copy_path.relative_to(project).as_posix()
-        features_arg = f"{rel_copy}:{m.site.run_line}"
+        features_arg = ":".join([rel_copy, *(str(line) for _, line in m.site.runs)])
 
         xml_text, timed_out = _run_scenario(build, project, runner, features_arg, timeout)
         try:
-            status = classify(xml_text, m.site.scenario, timed_out)
+            status = classify_runs(xml_text, [name for name, _ in m.site.runs], timed_out)
         except OverrideNotApplied as exc:
             status = "error"
             print(
