@@ -24,7 +24,7 @@ NUMBER_RE = re.compile(r"^(-?)((?:0|[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*))(?:\.(\d+)
 THOUSANDS_SCAN_RE = re.compile(r"-?\d{1,3}(?:,\d{3})+(?:\.\d+)?")
 NUMBER_SCAN_RE = re.compile(r"-?\d+(?:\.\d+)?")
 QUOTE_SCAN_RE = re.compile(r'"([^"]*)"')
-PLACEHOLDER_SCAN_RE = re.compile(r"<[A-Za-z0-9_]+>")
+PLACEHOLDER_SCAN_RE = re.compile(r"<\w(?:[\w -]*\w)?>")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # Plain \b treats Korean characters as word characters too, so a boundary
 # between a trailing ASCII token and an attached Korean particle (e.g.
@@ -175,7 +175,7 @@ class Site:
     original: str
     scenario: str
     run_line: int
-    targets: tuple = ()  # Background sites only: ((scenario, run_line), ...) that execute the step
+    targets: tuple = ()  # ((reported name, run_line), ...) when they differ from the fields above
 
     @property
     def runs(self) -> tuple:
@@ -183,7 +183,7 @@ class Site:
         return self.targets or ((self.scenario, self.run_line),)
 
 
-def extract_sites(rel_path: str, text: str) -> list:
+def extract_sites(rel_path: str, text: str, ignored_columns: list = None) -> list:
     """Extract mutation sites from Gherkin text using a line-based state machine.
 
     States tracked while scanning: current scenario name/line, whether the
@@ -196,6 +196,12 @@ def extract_sites(rel_path: str, text: str) -> list:
 
     A Background is not a scenario of its own: its sites target every runnable
     scenario in the same scope (the whole Feature, or the enclosing Rule).
+
+    A Scenario Outline runs once per Examples row, and Cucumber reports each row
+    as "Example #<block>.<row>" instead of the outline title. Example cells
+    target their own row; literals in outline steps target every row. Columns no
+    step references cannot affect the outcome, so they have no sites;
+    (header line, column names) is appended to ignored_columns when given.
     """
     sites = []
     rule_index = 0  # 0 = directly under Feature; incremented at each Rule
@@ -205,6 +211,11 @@ def extract_sites(rel_path: str, text: str) -> list:
     run_line = 0
     skip_scenario = False
     pending_tag_seen = False
+    outline_rows = {}  # Scenario Outline line -> [("Example #b.r", row line), ...]
+    outline_steps = ""  # step text of the current outline, to find referenced columns
+    block_index = row_index = 0  # position of the current Examples block and row
+    used_columns = set()  # column indexes of the current Examples block referenced by a step
+    skip_examples = False
     in_description = True  # True from a heading until its first step
     table_mode = None  # None | "step_pending_header" | "step_data" | "examples_pending_header" | "examples_data"
 
@@ -239,8 +250,9 @@ def extract_sites(rel_path: str, text: str) -> list:
             scenario = stripped[len("Scenario Outline:"):].strip()
             run_line = line_no
             skip_scenario = pending_tag_seen
-            if not skip_scenario:
-                runnable.append((rule_index, scenario, run_line))
+            outline_rows[line_no] = []
+            outline_steps = ""
+            block_index = 0
             pending_tag_seen = False
             in_description = True
             table_mode = None
@@ -258,6 +270,10 @@ def extract_sites(rel_path: str, text: str) -> list:
             continue
 
         if stripped.startswith("Examples:"):
+            skip_examples = pending_tag_seen
+            pending_tag_seen = False
+            block_index += 1
+            row_index = 0
             if skip_scenario:
                 continue
             table_mode = "examples_pending_header"
@@ -266,10 +282,16 @@ def extract_sites(rel_path: str, text: str) -> list:
         if skip_scenario:
             continue
 
+        if table_mode in ("examples_pending_header", "examples_data") and not stripped.startswith("|"):
+            continue  # description of the Examples block
+
         if in_description:
             if not STEP_RE.match(stripped):
                 continue
             in_description = False
+
+        if table_mode not in ("examples_pending_header", "examples_data"):
+            outline_steps += raw_line + "\n"
 
         if stripped.startswith("|"):
             if table_mode == "step_pending_header":
@@ -277,14 +299,30 @@ def extract_sites(rel_path: str, text: str) -> list:
                 continue
             if table_mode == "examples_pending_header":
                 table_mode = "examples_data"  # this row is the Examples header; not a site
+                header = _row_cells(raw_line)
+                used_columns = {i for _, name, i in header if f"<{name}>" in outline_steps}
+                unused = [name for _, name, i in header if i not in used_columns]
+                if unused and not skip_examples and ignored_columns is not None:
+                    ignored_columns.append((line_no, unused))
                 continue
             if table_mode == "step_data":
-                for col, value in _row_cells(raw_line):
+                for col, value, _ in _row_cells(raw_line):
+                    if PLACEHOLDER_SCAN_RE.search(value):
+                        continue  # filled from an Examples cell, which has its own site
                     sites.append(Site(rel_path, line_no, col, "table", value, scenario, run_line))
                 continue
             if table_mode == "examples_data":
-                for col, value in _row_cells(raw_line):
-                    sites.append(Site(rel_path, line_no, col, "examples", value, scenario, line_no))
+                row_index += 1
+                if skip_examples:
+                    continue
+                row = (f"Example #{block_index}.{row_index}", line_no)
+                outline_rows[run_line].append(row)
+                runnable.append((rule_index, *row))
+                for col, value, index in _row_cells(raw_line):
+                    if index in used_columns:
+                        sites.append(
+                            Site(rel_path, line_no, col, "examples", value, scenario, line_no, (row,))
+                        )
                 continue
             continue  # stray "|" row outside any known table context
 
@@ -292,34 +330,37 @@ def extract_sites(rel_path: str, text: str) -> list:
         sites.extend(_step_literal_sites(raw_line, rel_path, line_no, run_line, scenario))
         table_mode = "step_pending_header"
 
-    return _resolve_background_targets(sites, background_scopes, runnable)
+    return _resolve_targets(sites, background_scopes, runnable, outline_rows)
 
 
-def _resolve_background_targets(sites: list, background_scopes: dict, runnable: list) -> list:
-    """Attach the scenarios that execute each Background site; drop sites no scenario executes."""
+def _resolve_targets(sites: list, background_scopes: dict, runnable: list, outline_rows: dict) -> list:
+    """Attach the runs that execute each Background or outline step site; drop sites nothing executes."""
     resolved = []
     for site in sites:
-        if site.run_line not in background_scopes:
+        if site.run_line in background_scopes:
+            scope = background_scopes[site.run_line]
+            targets = tuple((name, line) for rule, name, line in runnable if scope in (0, rule))
+        elif site.run_line in outline_rows:
+            targets = tuple(outline_rows[site.run_line])
+        else:
             resolved.append(site)
             continue
-        scope = background_scopes[site.run_line]
-        targets = tuple((name, line) for rule, name, line in runnable if scope in (0, rule))
         if targets:
             resolved.append(replace(site, targets=targets))
     return resolved
 
 
 def _row_cells(raw_line: str):
-    """Split a '|'-delimited table row into (col, trimmed_cell) pairs."""
+    """Split a '|'-delimited table row into (col, trimmed_cell, column_index) for non-empty cells."""
     pipe_positions = [i for i, c in enumerate(raw_line) if c == "|"]
     cells = []
-    for start, end in zip(pipe_positions, pipe_positions[1:]):
+    for index, (start, end) in enumerate(zip(pipe_positions, pipe_positions[1:])):
         segment = raw_line[start + 1:end]
         trimmed = segment.strip()
         if trimmed == "":
             continue
         offset = segment.find(trimmed)
-        cells.append((start + 1 + offset, trimmed))
+        cells.append((start + 1 + offset, trimmed, index))
     return cells
 
 
@@ -637,7 +678,11 @@ def _extract_all_sites(project: Path, feature_rels: list) -> list:
     all_sites = []
     for rel in feature_rels:
         text = (project / rel).read_text(encoding="utf-8")
-        all_sites.extend(extract_sites(rel, text))
+        ignored = []
+        all_sites.extend(extract_sites(rel, text, ignored))
+        for line, columns in ignored:
+            print(f"note: {rel}:{line} columns not used by any step are skipped: {', '.join(columns)}",
+                  file=sys.stderr)
     return all_sites
 
 

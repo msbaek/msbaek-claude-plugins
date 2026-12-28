@@ -137,6 +137,51 @@ class ExtractSitesTest(unittest.TestCase):
         found = gm._unique_scenarios(gm.extract_sites("f.feature", text))
         self.assertEqual([(s.scenario, s.run_line) for s in found], [("a", 4), ("b", 6)])
 
+    OUTLINE = (
+        "Feature: f\n  Scenario Outline: <케이스>. o\n    Given 단가 <단가>엔 상품 2건\n"
+        "    Examples:\n      | 케이스 | 단가 | 규칙 |\n      | E-1 | 100 | r1 |\n      | E-2 |  | r1 |\n"
+        "    Examples:\n      | 케이스 | 단가 | 규칙 |\n      | E-3 | 300 | r1 |\n"
+    )
+
+    def test_outline_cells_target_the_reported_example_name(self):
+        found = [s for s in gm.extract_sites("f.feature", self.OUTLINE) if s.kind == "examples"]
+        self.assertEqual([(s.original, s.runs) for s in found],
+                         [("100", (("Example #1.1", 6),)), ("300", (("Example #2.1", 10),))])
+
+    def test_outline_step_literal_targets_every_row(self):
+        found = [s for s in gm.extract_sites("f.feature", self.OUTLINE) if s.kind == "step"]
+        self.assertEqual([(s.original, s.runs) for s in found],
+                         [("2", (("Example #1.1", 6), ("Example #1.2", 7), ("Example #2.1", 10)))])
+
+    def test_columns_unused_by_steps_are_reported(self):
+        ignored = []
+        gm.extract_sites("f.feature", self.OUTLINE, ignored)
+        self.assertEqual(ignored, [(5, ["케이스", "규칙"]), (9, ["케이스", "규칙"])])
+
+    def test_background_targets_outline_rows(self):
+        text = (
+            "Feature: f\n  Background:\n    Given 값 5\n  Scenario Outline: o\n    Then 값 <v>\n"
+            "    Examples:\n      | v |\n      | 7 |\n  Scenario: s\n    Then 결과\n"
+        )
+        found = gm.extract_sites("f.feature", text)
+        self.assertEqual(found[0].runs, (("Example #1.1", 8), ("s", 9)))
+
+    def test_pending_examples_block_is_skipped_without_affecting_next_scenario(self):
+        text = (
+            "Feature: f\n  Scenario Outline: o\n    Then 값 <v>\n    @pending\n    Examples:\n      | v |\n      | 7 |\n"
+            "    Examples:\n      | v |\n      | 8 |\n  Scenario: s\n    Then 값 9\n"
+        )
+        found = gm.extract_sites("f.feature", text)
+        self.assertEqual([(s.original, s.runs) for s in found],
+                         [("8", (("Example #2.1", 10),)), ("9", (("s", 11),))])
+
+    def test_placeholders_in_steps_and_data_tables_are_not_sites(self):
+        text = (
+            "Feature: f\n  Scenario Outline: o\n    Given 값 <금액 1>\n      | 이름 |\n      | <금액 1> |\n"
+            "    Examples:\n      | 금액 1 |\n      | 7 |\n"
+        )
+        self.assertEqual([s.original for s in gm.extract_sites("f.feature", text)], ["7"])
+
 
 if __name__ == "__main__":
     unittest.main()

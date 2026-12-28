@@ -92,6 +92,21 @@ class GherkinMutateE2ETest(unittest.TestCase):
         self.assertEqual([(r["line"], r["original"]) for r in report[:2]], [(4, "1,000"), (4, "3")])
         self.assertEqual({r["status"] for r in report}, {"killed"})
 
+    def test_outline_values_are_verified_per_row(self):
+        proj = copy_fixture_to_tmp()
+        feature = proj / "src" / "test" / "resources" / "sample" / "price.feature"
+        feature.write_text(
+            "Feature: 가격 계산\n\n  Scenario Outline: <케이스>. 합계 계산\n"
+            "    Given 단가 <단가>엔인 상품 2건이 담겨 있다\n    Then 합계는 <합계>엔이다\n\n"
+            "    Examples:\n      | 케이스 | 단가 | 합계 | 걸리는 규칙 |\n"
+            "      | E-1 | 100 | 200 | 규칙 1 |\n      | E-2 | 300 | 600 | 규칙 1 |\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(run_cli(["--project", str(proj)]), 0)
+        report = json.loads((proj / "build/gherkin-mutation/report.json").read_text(encoding="utf-8"))
+        self.assertEqual([r["original"] for r in report], ["2", "100", "200", "300", "600"])
+        self.assertEqual({r["status"] for r in report}, {"killed"})
+
 
 if __name__ == "__main__":
     unittest.main()
