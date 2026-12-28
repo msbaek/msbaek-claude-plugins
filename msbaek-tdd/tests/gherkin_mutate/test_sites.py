@@ -83,6 +83,32 @@ class ExtractSitesTest(unittest.TestCase):
         self.assertEqual(len(sites), 1)
         self.assertEqual(sites[0].original, "true")
 
+    def test_feature_description_has_no_sites(self):
+        text = (
+            "Feature: f\n  As a 고객\n  I want 20,000원 이상이면 10% 할인받기를\n  So that \"총액\"을 안다\n\n"
+            "  구간: 10000원 단위\n\n  Scenario: s\n    Given 단가 7엔이다\n"
+        )
+        found = gm.extract_sites("f.feature", text)
+        self.assertEqual([(s.line, s.original, s.run_line) for s in found], [(9, "7", 8)])
+
+    def test_rule_title_and_description_have_no_sites(self):
+        text = (
+            "Feature: f\n  Rule: 1만원 이하\n    설명 100\n    Scenario: a\n      Given 값 7\n"
+            "  Rule: 2만원 이상\n    설명 200\n    Scenario: b\n      Given 값 8\n"
+        )
+        found = gm.extract_sites("f.feature", text)
+        self.assertEqual([(s.scenario, s.original) for s in found], [("a", "7"), ("b", "8")])
+
+    def test_scenario_description_has_no_sites(self):
+        text = "Feature: f\n  Scenario: s\n    설명 100\n    Given 값 7\n    And 값 8\n"
+        found = gm.extract_sites("f.feature", text)
+        self.assertEqual([s.original for s in found], ["7", "8"])
+
+    def test_doc_string_content_is_still_a_site(self):
+        text = 'Feature: f\n  Scenario: s\n    Given 본문\n      """\n      금액 500\n      """\n'
+        self.assertIn("500", [s.original for s in gm.extract_sites("f.feature", text)])
+
+
 
 if __name__ == "__main__":
     unittest.main()

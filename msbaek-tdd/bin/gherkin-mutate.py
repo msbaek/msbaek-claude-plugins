@@ -35,6 +35,7 @@ BOOLEAN_SCAN_RE = re.compile(r"(?<![A-Za-z0-9])(true|false)(?![A-Za-z0-9])", re.
 # is a thousands separator only when exactly three digits follow it ("1,000").
 LIST_SPLIT_RE = re.compile(r"(\s*(?:(?<!\d),|,(?!\d{3}(?!\d)))\s*)")
 NULL_WORDS = ("null", "nil", "none")
+STEP_RE = re.compile(r"(?:(?:Given|When|Then|And|But)\s|\*\s)")
 DITHER_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
 
 
@@ -183,12 +184,16 @@ def extract_sites(rel_path: str, text: str) -> list:
     current scenario is skipped (tagged @pending), and a table mode that
     tells the next "|" row apart as a step's DataTable header/data or an
     Examples header/data row.
+
+    Free-form text between a heading (Feature, Rule, Background, Scenario) and
+    its first step is a description. It is never executed, so it has no sites.
     """
     sites = []
     scenario = ""
     run_line = 0
     skip_scenario = False
     pending_tag_seen = False
+    in_description = True  # True from a heading until its first step
     table_mode = None  # None | "step_pending_header" | "step_data" | "examples_pending_header" | "examples_data"
 
     for line_no, raw_line in enumerate(text.splitlines(), start=1):
@@ -202,13 +207,16 @@ def extract_sites(rel_path: str, text: str) -> list:
                 pending_tag_seen = True
             continue
 
-        if stripped.startswith("Feature:"):
+        if stripped.startswith(("Feature:", "Rule:")):
+            in_description = True
+            table_mode = None
             continue
 
         if stripped.startswith("Background:"):
             scenario = ""
             run_line = line_no
             skip_scenario = False
+            in_description = True
             table_mode = None
             continue
 
@@ -217,6 +225,7 @@ def extract_sites(rel_path: str, text: str) -> list:
             run_line = line_no
             skip_scenario = pending_tag_seen
             pending_tag_seen = False
+            in_description = True
             table_mode = None
             continue
 
@@ -225,6 +234,7 @@ def extract_sites(rel_path: str, text: str) -> list:
             run_line = line_no
             skip_scenario = pending_tag_seen
             pending_tag_seen = False
+            in_description = True
             table_mode = None
             continue
 
@@ -236,6 +246,11 @@ def extract_sites(rel_path: str, text: str) -> list:
 
         if skip_scenario:
             continue
+
+        if in_description:
+            if not STEP_RE.match(stripped):
+                continue
+            in_description = False
 
         if stripped.startswith("|"):
             if table_mode == "step_pending_header":
@@ -254,7 +269,7 @@ def extract_sites(rel_path: str, text: str) -> list:
                 continue
             continue  # stray "|" row outside any known table context
 
-        # Any other non-blank line inside a scenario is a step.
+        # Any other non-blank line after the first step is a step or doc string content.
         sites.extend(_step_literal_sites(raw_line, rel_path, line_no, run_line, scenario))
         table_mode = "step_pending_header"
 
