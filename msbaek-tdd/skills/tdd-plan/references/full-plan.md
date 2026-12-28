@@ -7,6 +7,9 @@
 에이전트: tdd-domain-modeler(단계 1) → tdd-example-designer(단계 2) →
 tdd-test-list(단계 3) → tdd-plan-critic(교차검증). 각 단계 승인 후 커밋.
 
+각 단계의 "확인 필요"·보류 질문에 답이 나오면 결정 기록(`<topic>-decisions.md`)에 추가하고 그 단계의
+커밋에 포함한다. 기준은 `../../../references/decision-records.md`가 정본이다.
+
 풀 모드에서는 템플릿 문서에 `## 요구사항`·`## Gherkin Scenario`·`## Unit Test 목록`
 섹션을 추가해 산출을 담는다 (앵커 섹션과 공존).
 

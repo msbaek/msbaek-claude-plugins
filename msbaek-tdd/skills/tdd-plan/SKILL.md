@@ -36,18 +36,22 @@ allowed-tools: Write, Edit, Read, Bash(git add:*), Bash(git commit:*), Bash(git 
    경로를 전달. 규칙·예제 검산표·미확정을 문서에 채우고 Gherkin DRY 자가 점검을 거친
    `.feature`용 Gherkin 초안을 반환받는다
 2. **사용자 리뷰 1회** — 앵커 내용 + Gherkin 초안 + DRY 점검 결과 + 미확정 질문을 한 번에 제시.
-   수정 요청이면 에이전트 재호출 또는 메인이 직접 반영
-3. **커밋** — `git add [변경 파일]` (git add -A 금지) →
+   수정 요청이면 에이전트 재호출 또는 메인이 직접 반영.
+   답이 나온 미확정 질문은 `## 미확정`에서 제거하고 결정 기록(`<topic>-decisions.md`)에 추가한다.
+   결정 기록·승인·ADR의 구분과 양식은 `../../references/decision-records.md`가 정본
+3. **커밋** — 결정 기록을 포함해 `git add [변경 파일]` (git add -A 금지) →
    `git commit -m "docs: 앵커 작성 - [기능명]"` → 체크박스 갱신
 4. **(web-app) E-1: 인수 테스트 셋업** — 리뷰에서 승인된 Gherkin 초안 전문을
    `/cucumber-acceptance` 위임 prompt에 포함해 전달한다(앵커 문서에 사본을 두지
    않으므로 대화에만 있는 전문을 그대로 넘긴다). `.feature` 생성 후 앵커 문서
    `## 미확정` 위나 문서 상단에 `.feature 경로: <경로>` 한 줄을 추가한다(사본이
    아니라 포인터). 리뷰 승인과 E-1 사이에 세션이 끊기면 Gherkin이 대화에만
-   남으므로, 승인 직후 지체 없이 E-1을 실행한다
+   남으므로, 승인 직후 지체 없이 E-1을 실행한다. 앵커 문서 경로를 함께 전달한다(결정 기록 위치의 기준)
 5. **(web-app) E-2: Walking Skeleton** — `tdd-skeleton-builder` 위임 (아래 참조)
 6. **다음 단계 안내** — 기어에 맞는 `/tdd-rgb` 또는 `/tdd-feature` 호출 안내.
-   구현 중 배움 반영 규약은 `../../references/anchor-update.md`가 정본
+   구현 중 배움 반영 규약은 `../../references/anchor-update.md`가 정본.
+   E-1·E-2 에이전트가 `ADR 후보:`를 보고하면 다음 위임 전에 사용자에게 묻고, `AI 잠정` 목록은
+   이 안내에 함께 제시한다
 
 ### 경량 모드에 없는 것
 
@@ -172,5 +176,6 @@ real(실행 경로가 진짜인가)과 thinnest(기능이 얇은가)는 다른 �
 - 앵커 문서에 산문 계층(정본 선언·INVEST·제외 근거)이나 Gherkin 사본을 씀
 - 경량 모드에서 3 에이전트(domain-modeler·example-designer·test-list) 또는
   critic을 호출함
+- 결정 내용을 앵커 문서에 씀, 또는 답이 나온 미확정 질문을 결정 기록에 남기지 않음
 - 사용자가 --full을 선택하지 않았는데 unit test 목록 단계를 진행함
 - 승인 왕복이 리뷰 1회 + 미확정 질문을 초과함 (사용자가 수정을 요청한 경우 제외)

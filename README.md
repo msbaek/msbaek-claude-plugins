@@ -14,7 +14,7 @@ Kent Beck의 TDD 원칙을 기반으로, 앵커 작성(규칙 + 예제 검산표
 > `/tdd` 진입부터 계획·구현 파이프라인, 기어별 스킬 라우팅, 독립 진입점까지 한 장으로.
 
 > **[아키텍처 지도 (인터랙티브 HTML) →](https://htmlpreview.github.io/?https://github.com/msbaek/msbaek-claude-plugins/blob/main/docs/architecture-map.html)**
-> 스킬 29개·에이전트 9개·정본 references 16개를 실제 코드 스캔 기반으로 — 라이프사이클 흐름 탭과
+> 스킬 29개·에이전트 9개·정본 references 17개를 실제 코드 스캔 기반으로 — 라이프사이클 흐름 탭과
 > 스킬↔에이전트 의존 그래프 탭, 노드 hover/클릭으로 상세 확인.
 
 ## 설치
@@ -128,6 +128,12 @@ spec 내용(규칙·예제 행·`.feature` 시나리오)의 추가·변경·삭�
 받습니다(기어·자율 모드와 무관). spec 수정이 발생하지 않는 구현 선택은 승인을 요청하지 않습니다.
 정본은 `msbaek-tdd/references/anchor-update.md`.
 
+**결정 기록과 ADR**: spec 변경이 없는 결정은 앵커가 아니라 같은 폴더의 `<topic>-decisions.md`에
+발생 즉시 기록합니다(승인 불필요). AI가 정한 것은 `AI 잠정`으로 표시하고 최종 검토에서 모아
+확정·변경을 요청합니다. ADR은 되돌리기 어렵고 실제로 비교한 안이 2개 이상(선택한 안 포함)인
+설계 결정에만, 사용자 승인 후 `docs/adr/`에 작성합니다. 기준·양식의 정본은
+`msbaek-tdd/references/decision-records.md`.
+
 ```
 /tdd-plan
 ```
@@ -237,7 +243,7 @@ Blue (Composed Method 지향 Local Tidying)
 - **Phase B (자율)**: 합의 후 그 feature의 모든 test에 대해 전체 Red→전체 Green→전체 Blue 3-phase로 피드백 없이 끝까지 진행하고, feature(use case) 전체를 reviewable-commits 표준(Why-body)을 갖춘 **phase별 커밋(최대 3개: `test:`/`feat:`/`refactor:`)**으로 남김
 - **WIP = 1**: 한 번에 하나의 feature만. 남은 feature는 이어서 호출하거나 다른 세션에서.
 
-> `/tdd-rgb`는 기어가 정한 검토 지점에서 피드백을 받지만, `/tdd-feature`는 plan 합의 후 feature를 끝까지 자율 진행합니다(spec 변경 승인만 예외).
+> `/tdd-rgb`는 기어가 정한 검토 지점에서 피드백을 받지만, `/tdd-feature`는 plan 합의 후 feature를 끝까지 자율 진행합니다(spec 변경 승인과 ADR 후보만 예외).
 
 **기어 위치**: `/tdd-feature`는 `--gear`를 받지 않습니다 — Phase B 자율 진행이 곧 **feature 범위의 high 기어**이기 때문입니다. 따라서 high의 안전장치를 동일하게 적용합니다: 시작 전 폭발 반경 점검, 시작 커밋 해시 기록, 완료 보고 전 적대적 리뷰. low·mid 검토 밀도가 필요하면 `/tdd-feature` 대신 `/tdd-rgb --gear=low|mid`를 사용하세요.
 
@@ -474,7 +480,7 @@ msbaek-claude-plugins/
 
 ### 아키텍처 지도 (인터랙티브)
 
-전체 스킬 29개·에이전트 9개·정본 references 16개를 한눈에 보려면
+전체 스킬 29개·에이전트 9개·정본 references 17개를 한눈에 보려면
 [`docs/architecture-map.html`](https://htmlpreview.github.io/?https://github.com/msbaek/msbaek-claude-plugins/blob/main/docs/architecture-map.html)을 열어보세요
 (GitHub 클론 없이 바로 렌더링됩니다). 로컬에서는 `open docs/architecture-map.html`.
 

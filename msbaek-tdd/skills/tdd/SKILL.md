@@ -148,8 +148,6 @@ high다(상세는 tdd-rgb의 "기어(Gears)" 섹션).
 ## 진행 기록
 
 기어: low
-
-## 배움 로그
 ```
 
 ---
@@ -178,8 +176,6 @@ high다(상세는 tdd-rgb의 "기어(Gears)" 섹션).
 ## 진행 기록
 
 기어: low
-
-## 배움 로그
 ```
 
 > Web App은 `/cucumber-acceptance`가 **필수**다 — 1단계 앵커 작성에서 승인된 Gherkin이

@@ -33,6 +33,9 @@ Steps·Driver 코드의 주석 언어 규칙은 `../references/code-comment-styl
   불변, Driver만 교체
 - **인수 조건에 없는 쓰기 API를 억지로 만들어내지(invent) 않는다** — 시나리오가 요구하지 않는 POST를 검증
   편의로 만들지 않는다. Target Design(구현될 API 형상)은 이 Driver가 확정한다
+- **결정 기록** — 원천 자료에 없는 API 형상(URL 경로, 요청·응답 필드 이름)을 정하면 결정
+  기록(`<topic>-decisions.md`)에 `AI 잠정`으로 즉시 추가한다. ADR은 작성하지 않고 후보만 보고하며,
+  후보 결정이 필요한 작업은 구현하지 않고 반환한다. 기준·형식은 `../references/decision-records.md`가 정본
 - **직렬화 포맷 결함은 raw body 비교로 탐지한다** — Driver가 응답을 역직렬화해 비교하면 왕복이
   통과해도 표기가 틀릴 수 있다(`4.6E+3` 등). 짧은 응답이고 계약 검증이 필요하면 raw body
   직접 비교 또는 승인 파일에 raw+printer 두 구획 병기
@@ -85,6 +88,7 @@ Steps·Driver 코드의 주석 언어 규칙은 `../references/code-comment-styl
 3. green/SKIPPED 실행 결과
 4. (이관 모드) 제거한 JUnit 테스트 목록
 5. 커밋 해시
+6. `AI 잠정`으로 기록한 결정 목록과 `ADR 후보: [항목 | 없음]`
 
 ## FAILURE CONDITIONS
 
@@ -92,4 +96,5 @@ Steps·Driver 코드의 주석 언어 규칙은 `../references/code-comment-styl
 - 실행 불가능한 시나리오를 태그 대신 삭제
 - 인수 조건에 없는 쓰기 API를 만듦
 - 이관 후 JUnit에 같은 검증의 인수 테스트를 방치
+- 원천 자료에 없는 API 형상을 `AI 잠정` 기록 없이 확정
 - 승인된 Gherkin 내용을 임의로 바꿔 구현에 맞춤(내용이 틀렸으면 재검토 요청)
