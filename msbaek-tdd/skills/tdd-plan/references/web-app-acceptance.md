@@ -55,6 +55,9 @@ public void 영수증_출력() {
 
 ```gherkin
 Feature: 장바구니 청구서
+  As a 장바구니에 상품을 담은 고객
+  I want 총 금액 구간에 따른 할인이 자동 적용되기를
+  So that 직접 계산하지 않아도 정확한 결제 금액을 알 수 있다
 
   @pending
   Scenario: 여러 상품이 있고 20,000원 초과 시 10% 할인 적용

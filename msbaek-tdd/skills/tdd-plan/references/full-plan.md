@@ -131,6 +131,8 @@ TDD 유형이 `web-app`이고, 이 작업에 repository가 없는 새 aggregate�
 
 #### 작성 규칙
 
+- `Feature:` 바로 아래에 단계 1b의 `(주 스토리)` 3줄을 옮긴다. 나머지 스토리는 `Rule:` 주석으로
+  연결한다. 머리말 규칙의 정본은 `../../../references/gherkin-style.md`의 "Feature 머리말" 절
 - `Rule:`로 User Story·비즈니스 규칙별로 그룹화한다 (US ↔ Rule 대응이 추적성)
 - 같은 규칙의 수치 변형은 `Scenario Outline` + `Examples` 표로 묶는다
 - **핵심 예시만** — happy path, 경계(임계값 전후), 대표 예외. 망라적 edge 나열
@@ -150,6 +152,11 @@ TDD 유형이 `web-app`이고, 이 작업에 repository가 없는 새 aggregate�
 
 ```gherkin
 Feature: [기능명]
+  As a [역할]
+  I want [원하는 것]
+  So that [얻는 가치]
+
+  [용어]: [정의]
 
   Rule: [비즈니스 규칙]   # ← US-N
 
@@ -173,7 +180,8 @@ Feature: [기능명]
 1. **`tdd-example-designer` 에이전트에 초안 위임** — 승인된 단계 1 문서를 전달. Rule 그룹
    구성, 핵심 예시 선정(happy path·경계·대표 예외), **경계 조건 5종 스캔**(집계 경계 포함)을
    수행해 Gherkin을 템플릿 문서에 작성해 반환
-2. **메인이 결과를 사용자에게 제시** — 경계 조건 스캔 결과(해당/해당없음)를 함께 전달
+2. **메인이 결과를 사용자에게 제시** — 경계 조건 스캔 결과(해당/해당없음)와
+   "확인 필요" 항목(있으면)을 함께 전달
 3. **사용자 승인 대기** — 명시적 승인 시에만 다음으로
 4. **커밋** — 승인 후 메인이 변경된 파일 커밋
    - `git add [변경된 파일들]` (git add -A 금지)
