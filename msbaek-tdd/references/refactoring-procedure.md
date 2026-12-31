@@ -14,6 +14,10 @@
 Tidy 계열은 동작·구조 경계를 바꾸지 않는 메서드 내부 정돈이라 되돌리기 비용이 낮다.
 System-wide 계열은 클래스 경계·타입·시그니처를 바꿔 호출부에 파급되므로 사전 승인이 필요하다.
 
+예외: `segregate-functional-core`를 스킬로 호출하면 승인을 받음. 같은 기법을 `tdd-blue`가
+Tidying Process 6.5단계로 수행할 때는 자동 적용 조건(`../agents/references/tidying-process.md`
+6.5절)을 모두 만족하는 경우에 한해 승인 없이 별도 커밋으로 적용함.
+
 ## 1. 대상 파일 수집
 
 인자로 commit ref가 오면 그것과 비교하고, 없으면 현재 변경(unstaged + staged)을 대상으로 한다.

@@ -14,7 +14,7 @@ git diff로 최근 변경된 Java 파일을 자동 탐지하여, tdd-blue agent�
 - git diff 기준으로 대상 파일이 정확히 식별됨
 - Local Tidying Process가 적용됨 (단계·순서는 `../../agents/references/tidying-process.md` 정본)
 - 모든 기존 테스트가 통과함
-- 하나의 `refactor:` 커밋으로 완료됨 (변경이 있는 경우)
+- `refactor:` 커밋으로 완료됨 (변경이 있는 경우). One Pile과 Segregate Functional Core는 각각 별도 커밋임
 
 ## CONSTRAINTS
 
@@ -67,6 +67,7 @@ git diff --name-only <commit-ref> -- '*.java'
 
 Local Tidying Process(단계·순서는 `../../agents/references/tidying-process.md` 정본)를 순서대로 적용하고,
 One Pile 적용 시에는 항상 별도 커밋(refactor: one-pile [대상])으로 먼저 분리하고, 나머지 tidying은 별도 refactor: 커밋으로 완료해주세요.
+Segregate Functional Core는 정본 6.5절의 자동 적용 조건을 모두 만족할 때만 승인 없이 적용하고 별도 커밋으로 분리함. 조건을 만족하지 못하면 적용하지 않고 후보로 보고함.
 Extract Method는 같은 클래스 내부(private 메서드 추출)로 한정한다. 다른 클래스로 옮기는 Domain Logic 이동(새 클래스가 생기는 분리 포함)은 수행하지 않는다 (system-wide-refactoring 스킬 전담).
 ```
 
@@ -90,6 +91,7 @@ tidying 과정에서 발견된 징후에 따라 선택 기법 제안:
 - /encapsulate-collection — [파일명]에서 컬렉션이 직접 노출됩니다
 - /consolidate-conditional — [파일명]에서 동일 결과 조건문이 분산됩니다
 - /introduce-assertion — [파일명]에서 암묵적 가정이 발견되었습니다
+- /segregate-functional-core — [파일명].[메서드]에 I/O와 계산이 섞여 있으나 자동 적용 조건([미충족 조건])을 만족하지 못했습니다
 - /replace-loop-with-pipeline — [파일명]에서 명령형 루프를 Stream으로 변환 가능합니다
 적용할 기법을 선택하세요 (slash command 또는 skip)
 ```

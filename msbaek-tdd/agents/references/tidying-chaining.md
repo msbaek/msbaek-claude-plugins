@@ -8,7 +8,7 @@
 
 ## 연쇄 표
 
-표의 기법명은 Tidy First 원서 명칭이다. 정본 절 대응: Guard Clause → 0. Guard Clauses, Dead Code → 6. Trimming, Explaining Variable / Explaining Constant / Extract Helper → 5. Extract Variable, Reading Order / Cohesion Order → 2. Reorder, Delete Redundant Comment → 6. Trimming, Explicit Parameters → `explicit-parameters` 스킬. Split Variable(→ 5. Extract Variable)과 Split Loop(→ 5.5 Split Loop)는 Fowler Refactoring 명칭이다.
+표의 기법명은 Tidy First 원서 명칭이다. 정본 절 대응: Guard Clause → 0. Guard Clauses, Dead Code → 6. Trimming, Explaining Variable / Explaining Constant / Extract Helper → 5. Extract Variable, Reading Order / Cohesion Order → 2. Reorder, Delete Redundant Comment → 6. Trimming, Explicit Parameters → `explicit-parameters` 스킬. Split Variable(→ 5. Extract Variable)과 Split Loop(→ 5.5 Split Loop)는 Fowler Refactoring 명칭이다. Segregate Functional Core(→ 6.5)는 `segregate-functional-core` 스킬의 기법명임.
 
 | 이 정리를 하면 | 다음이 가능해진다 |
 |---|---|
@@ -23,6 +23,7 @@
 | Explicit Parameters | 파라미터 집합을 Parameter Object로 묶고 코드를 그 객체로 이동(system-wide 범위) |
 | Split Variable | 각 문단이 읽는 값이 고정되어 Extract Helper의 인자와 반환값이 확정된다. "기본값 + if" 형태가 제거되어 Normalize Symmetries 대상이 감소한다 |
 | Split Loop | 각 루프가 값 하나를 만든다. Extract Helper가 값 하나를 반환한다 |
+| Segregate Functional Core | Core와 Shell이 분리되어 Extract Helper가 I/O와 계산을 섞지 않음 |
 | Chunk Statements | 각 블록에 Explaining Comment 추가 또는 Extract Helper |
 | Extract Helper | 헬퍼 내부에 Guard Clause, Explaining Constant/Variable, Delete Redundant Comment |
 | One Pile | 합친 뒤 Chunk Statements → Explaining Comment → Extract Helper로 재정리 |

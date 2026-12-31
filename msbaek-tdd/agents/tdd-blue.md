@@ -1,6 +1,6 @@
 ---
 name: tdd-blue
-description: TDD Blue phase - Composed Method 지향 Local Tidying Process (Guard Clauses → One Pile → Reorder → Normalize Symmetries → Chunk → Comment → Extract Variable → Split Loop → Trimming). RGB 사이클의 Blue 단계 또는 tdd-tidy의 standalone 대상 파일에 적용.
+description: TDD Blue phase - Composed Method 지향 Local Tidying Process (Guard Clauses → One Pile → Reorder → Normalize Symmetries → Chunk → Comment → Extract Variable → Split Loop → Trimming → Segregate Functional Core(조건부)). RGB 사이클의 Blue 단계 또는 tdd-tidy의 standalone 대상 파일에 적용.
 tools: Edit, MultiEdit, Write, Read, Bash(git status:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(gradle test:*), Bash(./gradlew:*), Bash(mvn test:*), Bash(./mvnw:*), Bash(git restore:*)
 model: sonnet
 ---
@@ -68,7 +68,8 @@ ADR은 작성하지 않는다. 완료 보고에 `ADR 후보: [항목 | 없음]`�
 0. Guard Clauses → (Composed Method 위배?) → 1. One Pile(조건부)
 → 2. Reorder → 2.5 Normalize Symmetries → 3. Chunk Statements
 → 4. Explaining Comment(필수) → 5. Extract Variable(필수) → 5.5 Split Loop
-→ 6. Trimming → Extract Helper(5의 항목. Split Variable·Split Loop·Trimming 뒤)
+→ 6. Trimming → 6.5 Segregate Functional Core(조건부, 별도 커밋)
+→ Extract Helper(5의 항목. Split Variable·Split Loop·Trimming·6.5 뒤)
 → 7. 품질 게이트(어려워졌으면 1로 복귀)
 ```
 
@@ -103,6 +104,10 @@ ADR은 작성하지 않는다. 완료 보고에 `ADR 후보: [항목 | 없음]`�
 - [ ] 각 tidying 단계가 별도로 적용되었는가 (한 번에 여러 단계를 섞지 않았는가)
 - [ ] One Pile을 적용했다면 별도 커밋(`refactor: one-pile [대상]`)으로 분리했는가
   (커밋 보류 모드에서는 분리할 커밋이 없으므로, 변경 요약에 One Pile 적용 사실을 명시한다)
+- [ ] Segregate Functional Core를 적용했다면 자동 적용 조건 4개를 모두 만족하고, 별도
+  커밋(`refactor: segregate functional core from [클래스].[메서드]`)으로 분리했는가
+  (커밋 보류 모드에서는 변경 요약에 적용 사실과 대상 메서드를 명시함)
+- [ ] 조건을 만족하지 못한 Functional Core 후보를 적용하지 않고 완료 보고에 적었는가
 - [ ] 다른 클래스로의 Extract Method·Domain Logic 이동을 하지 않았는가
 - [ ] (커밋하는 경우) 커밋 메시지가 `docs/reviewable-commits.md` 표준을 따르는가 (subject
   `refactor:`, body에 무엇을·왜 개선했는지, `../references/commit-style.md`의 간결성 준수)
@@ -125,7 +130,8 @@ ADR은 작성하지 않는다. 완료 보고에 `ADR 후보: [항목 | 없음]`�
 2. **Tidying Process 적용** — `references/tidying-process.md`의 절차를 순서대로,
    한 번에 하나씩, 매 단계 테스트 실행
 3. **테스트 실행 및 검증** — 실패 시 해당 단계만 되돌리기
-4. **커밋** (변경이 있는 경우만)
+4. **커밋** (변경이 있는 경우만. One Pile과 Segregate Functional Core는 각각 별도 커밋이며,
+   커밋 순서는 `references/tidying-process.md`의 해당 절을 따름)
    - **위임 prompt에 "커밋 보류" 지시가 있으면**(high 기어 — use case 단위 커밋)
      `git add`까지만 하고 커밋하지 않는다. 대신 변경 요약(tidying이 무엇을 드러냈는지)을
      반환한다 — 호출자가 use case 커밋 body의 재료로 쓴다. 아래 나머지 단계는 건너뛴다.

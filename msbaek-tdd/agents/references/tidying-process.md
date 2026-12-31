@@ -35,7 +35,9 @@ Tidying의 목표는 **Composed Method Pattern** — 메서드 내 모든 작업
            ▼                              │
       6. Trimming                         │
            ▼                              │
-      Extract Helper (5절 항목 — Split Variable·Split Loop·Trimming 뒤)
+      6.5 Segregate Functional Core (조건부, 별도 커밋)
+           ▼                              │
+      Extract Helper (5절 항목 — Split Variable·Split Loop·Trimming·6.5 뒤)
            ▼                              │
       7. 이해하기 어려워졌나?              │
            ├─ Yes ────────────────────────┘
@@ -392,12 +394,14 @@ final long shippingCost = qualifiesForFreeShipping ? 0 : SHIPPING_COST;
   갖고 나머지 코드와 상호작용이 제한적이면 private 메서드로 추출한다. 이름은 **어떻게**가
   아니라 **의도**를 드러낸다. 수행 시점, 특수 사례 두 가지, 경계 규정:
   - **수행 시점**: 문단을 헬퍼로 추출하는 작업은 Split Variable, 5.5 Split Loop,
-    6. Trimming 뒤에 수행한다. 근거는 두 가지다.
+    6. Trimming, 6.5 Segregate Functional Core 뒤에 수행함. 근거는 세 가지임.
     - 변수가 재대입되지 않고 루프가 한 가지 일만 하면 추출한 메서드는 값 하나를 반환한다.
       재대입 변수나 두 가지 일을 하는 루프가 남아 있으면 추출한 메서드가 여러 값을 변경한다.
     - 사용하지 않는 코드를 포함한 채 추출하면 그 코드가 추출된 메서드의 인자를 늘린다.
       예: 항상 참인 `validItems.size() > 0`이 조건식에 남아 있으면 `shippingCostOf`가
       `validItems`를 인자로 받는다.
+    - Core를 먼저 추출해야 I/O와 계산이 섞인 헬퍼가 생기지 않음. 섞인 헬퍼가 생기면
+      Core를 추출하기 전에 다시 inline해야 함.
     - 아래 "변경 준비 추출"은 이 순서 규정의 대상이 아니다(동작 변경 직전에 수행한다).
   - **변경 준비 추출**: 큰 메서드에서 몇 줄만 변경해야 하면 그 줄들을 헬퍼로 먼저 추출하고,
     헬퍼를 변경한다(추출된 메서드는 TDD 가능). 동작이 확인되면 inline해도 되지만 대개
@@ -484,6 +488,79 @@ private void oldCalculationMethod(Order order) { /* deprecated */ }
 // After: 필요한 코드만 유지
 // (위 코드 모두 제거)
 ```
+
+## 6.5 Segregate Functional Core — 조건부
+
+**목적**: I/O와 계산이 섞인 메서드에서 계산을 순수 함수(Functional Core)로 추출하고,
+원래 메서드에는 I/O(Imperative Shell)를 남김.
+
+**대상**: 한 메서드에 I/O 호출이 2회 이상 있고 분기·루프를 포함한 계산이 있음
+(`segregate-functional-core` 스킬의 T1).
+
+**자동 적용 조건**: 아래를 모두 만족하면 승인 없이 적용함.
+
+1. 메서드가 이미 `read → 계산 → write` 순서이고, 계산 전체가 연속된 한 블록임. 추출한 뒤
+   원래 메서드에 분기·루프·계산이 남지 않고, I/O 호출의 순서·횟수·실행 조건이 변경되지
+   않음. 계산 결과에 따라 I/O 실행 여부가 결정되면(분기 안의 조회·저장) 미충족임. 이때
+   계산 일부만 추출하는 것도 이 단계의 적용으로 취급하지 않음.
+2. 같은 클래스의 `private static` 메서드 하나로 추출할 수 있음. 새 클래스·새 타입
+   (Instruction, Decision 등)이 필요하지 않고 기존 메서드의 시그니처가 변경되지 않음.
+3. 추출한 메서드에 I/O·현재 시간·난수·mutation이 없음. JPA 지연 로딩(lazy loading)을
+   유발하는 연관 객체 접근도 I/O로 취급함.
+4. 대상 메서드를 실행하고 결과를 검증하는 테스트가 있고 통과함.
+
+**조건 미충족**: 코드를 변경하지 않음. 승인을 요청하거나 대기하지 않고, 완료 보고에
+`Functional Core 후보: [클래스].[메서드] — [충족하지 못한 조건] (/segregate-functional-core)`를
+한 줄 적은 뒤 다음 단계로 진행함.
+
+```java
+// Before: 조회 → 계산 → 저장이 한 메서드에 있음
+public void confirm(long orderId) {
+    Order order = orderRepository.findById(orderId);
+    long itemsAmount = 0;
+    for (OrderItem item : order.items()) {
+        itemsAmount += item.price() * item.quantity();
+    }
+    final long shippingCost = itemsAmount > FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
+    final long paymentAmount = itemsAmount + shippingCost;
+    paymentRepository.save(new Payment(orderId, paymentAmount));
+}
+
+// After: 조회와 저장의 순서·횟수·실행 조건이 같음
+public void confirm(long orderId) {
+    Order order = orderRepository.findById(orderId);                // Shell: read
+    final long paymentAmount = paymentAmountOf(order.items());      // Core: decide
+    paymentRepository.save(new Payment(orderId, paymentAmount));    // Shell: write
+}
+
+private static long paymentAmountOf(List<OrderItem> items) {
+    long itemsAmount = 0;
+    for (OrderItem item : items) {
+        itemsAmount += item.price() * item.quantity();
+    }
+    final long shippingCost = itemsAmount > FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
+    return itemsAmount + shippingCost;
+}
+```
+
+```java
+// 적용하지 않음(조건 1): 분기 안에 조회가 있음. 조회를 앞으로 이동하면 실행 조건이 변경되고,
+// 만료 판정만 추출하면 금액 분기가 Shell에 남음
+if (order.amount() > COUPON_THRESHOLD) {
+    Coupon coupon = couponRepository.findByCustomer(order.customerId());
+    discount = coupon.isExpired() ? 0 : coupon.amount();
+}
+```
+
+**커밋 전략**: 별도 커밋으로 분리함(`refactor: segregate functional core from [클래스].[메서드]`).
+다른 tidying과 섞이지 않도록 아래 순서로 커밋함.
+
+1. 앞 단계(0~6)의 변경이 있으면 먼저 커밋함.
+2. Core 추출만 커밋함.
+3. Extract Helper 등 이후 변경이 있으면 따로 커밋함.
+
+커밋 보류 지시가 있으면(high 기어) 커밋을 나누지 않고, 변경 요약에 적용 사실과 대상
+메서드를 적음.
 
 ## 7. 품질 게이트: 이해하기 어려워졌나?
 

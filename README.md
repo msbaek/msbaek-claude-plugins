@@ -280,9 +280,11 @@ TDD 사이클 없이 git diff 기준 변경 파일을 자동 탐지하여 Compos
 ```
 Guard Clauses → One Pile → Reorder → Normalize Symmetries
   → Chunk → Comment → Extract Variable → Split Loop → Trimming
+  → Segregate Functional Core(조건부)
 ```
 
 > One Pile 적용 시 항상 별도 커밋(`refactor: one-pile [대상]`)으로 분리합니다.
+> Segregate Functional Core는 자동 적용 조건을 모두 만족할 때만 승인 없이 별도 커밋으로 적용함. 조건을 만족하지 못하면 후보로 보고함.
 
 #### `/tdd-profile` — 세션 병목 분석
 
@@ -562,7 +564,7 @@ Web App 단계 E-2: Walking Skeleton
 |----------|------|-----------|
 | **tdd-red** | 실패하는 테스트 작성 | TDD 1법칙: "Write NO production code except to pass a failing test" |
 | **tdd-green** | 최소 구현으로 테스트 통과 | TPP (Transformation Priority Premise), Make-it-Work 전략 (Obvious / Fake it / Triangulation) |
-| **tdd-blue** | Composed Method 지향 리팩토링 | Tidying Process: Guard Clauses → One Pile → Reorder → Normalize Symmetries → Chunk → Comment → Extract Variable → Split Loop → Trimming |
+| **tdd-blue** | Composed Method 지향 리팩토링 | Tidying Process: Guard Clauses → One Pile → Reorder → Normalize Symmetries → Chunk → Comment → Extract Variable → Split Loop → Trimming → Segregate Functional Core(조건부) |
 | **tdd-anchor-drafter** | Plan 기본 플로우 — 앵커(규칙+예제 검산표+미확정) + Gherkin 초안 1회 작성 | 산문 계층·Gherkin 사본 금지, Gherkin DRY 자가 점검, User Story 머리말·맥락 문장·값 표·용어 통일(`references/gherkin-style.md`), 배움 반영은 `references/anchor-update.md` (앵커 100줄 이하 목표는 `/tdd-plan` GOAL) |
 | **tdd-domain-modeler** (--full 전용) | Plan 단계 1 초안 — 도메인 규칙(0층) + User Story | 검산 전개 = 숫자의 정본, So that이 비면 작업 지시 |
 | **tdd-example-designer** (--full 전용) | Plan 단계 2 초안 — Gherkin 핵심 예시 | 경계 조건 5종 스캔(특히 집계 경계), Specification by Example, Feature 머리말에 주 스토리 |
